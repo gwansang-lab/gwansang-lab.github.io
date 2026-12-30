@@ -444,31 +444,27 @@ body.sheet-open{overflow:hidden;}
 .board-loading,.b-empty{font-size:12.5px;color:var(--ink-3);margin:14px 2px;text-align:center;line-height:1.5;}
 .board-foot{font-size:11px;color:var(--ink-4);text-align:center;line-height:1.55;margin:16px 20px 0;word-break:keep-all;}
 
-/* ═══════════ 하단 추천 롤링 배너 (하숑하숑 ↔ 박스픽) — 일반 흐름 배치, 본문·결과 카드·스캔 화면을 가리지 않음 ═══════════ */
+/* ═══════════ 하단 광고(AD) 롤링 배너 (하숑하숑 ↔ 박스픽) — 이미지 배너 960×280 · 일반 흐름 배치 ═══════════ */
 .rb-slot{margin:14px 16px 0;}
 #scr-home > .rb-slot{margin:14px 20px 0;}
 .res-actions .rb-slot{margin:0;}
-.rb-card{position:relative;padding:13px 12px 9px;border-radius:16px;border:1px solid var(--gold-line-2);
-  background:linear-gradient(180deg,rgba(212,175,99,.14) 0%,rgba(212,175,99,.045) 62%,rgba(212,175,99,.03) 100%);
-  box-shadow:0 10px 26px rgba(0,0,0,.3), inset 0 1px 0 rgba(245,227,176,.09);overflow:hidden;}
-.rb-view{position:relative;height:42px;overflow:hidden;}
-.rb-slide{position:absolute;left:0;right:0;top:0;height:100%;display:flex;flex-direction:column;justify-content:center;gap:3px;
-  text-decoration:none;color:inherit;opacity:0;transform:translateX(16px);
-  transition:opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:none;}
-.rb-slide.on{opacity:1;transform:none;pointer-events:auto;}
-.rb-slide.out{opacity:0;transform:translateX(-16px);}
-.rb-title-row{display:flex;align-items:center;gap:5px;min-width:0;}
-.rb-label{flex:0 0 auto;font-size:10px;font-weight:800;line-height:1.3;letter-spacing:.02em;color:#1c1407;padding:2px 7px;border-radius:999px;
-  background:linear-gradient(180deg,#f3d998 0%,#d9b46a 55%,#c29a4e 100%);box-shadow:0 1px 4px rgba(0,0,0,.25);}
-.rb-title{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.rb-go{flex:0 0 auto;font-size:10px;font-weight:800;line-height:1.25;letter-spacing:-.01em;color:var(--gold-2);white-space:nowrap;
-  padding:4px 8px;border-radius:999px;border:1px solid var(--gold-line-2);background:rgba(212,175,99,.1);}
-.rb-sub{font-size:11px;font-weight:500;line-height:1.35;letter-spacing:-.01em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.rb-dots{display:flex;justify-content:center;align-items:center;height:14px;margin-top:2px;}
-.rb-dot{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;width:24px;height:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:0;}
-.rb-dot::before{content:"";display:block;width:5px;height:5px;border-radius:50%;background:rgba(212,175,99,.3);transition:background .3s ease,transform .3s ease,box-shadow .3s ease;}
+.rb-adnote{display:flex;align-items:center;gap:5px;margin:0 0 5px 2px;font-size:10px;font-weight:700;line-height:1.2;letter-spacing:.02em;color:var(--ink-3);}
+.rb-ad-badge{display:inline-block;font-size:9px;font-weight:800;line-height:1.25;letter-spacing:.08em;color:#e9e3d3;padding:1px 5px 1.5px;border-radius:4px;border:1px solid rgba(233,227,211,.55);background:rgba(255,255,255,.06);}
+.rb-card{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--gold-line-2);background:#101512;
+  box-shadow:0 10px 26px rgba(0,0,0,.32), inset 0 1px 0 rgba(245,227,176,.08);}
+.rb-view{position:relative;width:100%;aspect-ratio:960 / 280;overflow:hidden;background:#101512;}
+@supports not (aspect-ratio:1){.rb-view{height:0;padding-top:29.1667%;}}
+.rb-slide{position:absolute;left:0;top:0;width:100%;height:100%;display:block;text-decoration:none;color:inherit;
+  opacity:0;transform:translateX(14px);z-index:0;transition:opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:none;}
+.rb-slide.on{opacity:1;transform:none;pointer-events:auto;z-index:1;}
+.rb-slide.out{opacity:0;transform:translateX(-14px);}
+.rb-slide img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none;}
+.rb-dots{display:flex;justify-content:center;align-items:center;height:20px;background:#0b100d;border-top:1px solid rgba(245,227,176,.08);}
+.rb-dot{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;width:26px;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:0;}
+.rb-dot::before{content:"";display:block;width:5px;height:5px;border-radius:50%;background:rgba(212,175,99,.32);transition:background .3s ease,transform .3s ease,box-shadow .3s ease;}
 .rb-dot.on::before{background:var(--gold-2);transform:scale(1.25);box-shadow:0 0 7px rgba(232,201,130,.6);}
-@media (hover:hover){.rb-go{transition:background .2s ease;}.rb-card:hover .rb-go{background:rgba(212,175,99,.2);}}
+@media (hover:hover){.rb-card:hover .rb-slide.on img{filter:brightness(1.06);}}
+.rb-slide img{transition:filter .25s ease;}
 @media (prefers-reduced-motion:reduce){.rb-slide{transition:opacity .2s linear;transform:none;}.rb-slide.out{transform:none;}}
 
 /* ═══════════ v2 · MediaPipe 478점 랜드마크 오버레이 & 정밀 측정 카드 ═══════════ */
@@ -1446,7 +1442,6 @@ function toast(msg){
 function showScreen(name){
   Object.keys(screens).forEach(k => screens[k].classList.toggle('on', k === name));
   window.scrollTo(0, 0);
-  rollBanners.forEach(rbFit);   // 화면이 보이면 배너 문구를 폭에 맞춰 다시 맞춘다(숨겨진 화면은 offsetWidth 0이라 건너뜀)
 }
 
 function resetToHome(){
@@ -3256,35 +3251,23 @@ bwText.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDe
 bwSubmit.addEventListener('click', boardSubmit);
 boardUpdateCount(); boardSyncSortUI();
 
-/* ════════════════ 하단 추천 롤링 배너 (하숑하숑 ↔ 박스픽) ════════════════
-   · 4.5초 간격 자동 전환 · 하단 점(●○) 클릭 수동 전환 · 마우스 호버/터치 시 잠깐 정지
+/* ════════════════ 하단 광고(AD) 롤링 배너 (하숑하숑 ↔ 박스픽) — 가로형 이미지 배너 960×280 ════════════════
+   · 슬라이드 = <a><img loading="lazy"> — 문구·AD 배지는 이미지 안에 baked-in(한글 깨짐 0)
+   · 배너 위 `AD 광고` 라벨 + 컨테이너 aria-label="광고 배너" 로 광고임을 명확히 표시
+   · 3초 간격 자동 전환 · 하단 점(●○) 클릭 수동 전환 · 마우스 호버/터치 시 잠깐 정지
    · <a target="_blank" rel="noopener noreferrer"> 새 창 열림
-   · 홈·결과·게시판 화면 하단(푸터 위)에 각각 1개 — 일반 흐름 배치라 본문·결과 카드·스캔 화면을 가리지 않는다.
-   · 문구는 폭에 맞춰 자동 축소(rbFit) — 좁은 폰에서도 1줄 유지, 말줄임은 최후 안전장치. */
+   · 홈·결과·게시판 화면 하단(푸터 위)에 각각 1개 — 일반 흐름 배치라 본문·결과 카드·스캔 화면을 가리지 않는다. */
 const RB_SLIDES = [
-  { key: 'hashong', name: '하숑하숑', label: '추천', title: '🎈 하숑하숑 · 파주 운정 단독 대관 키즈카페',
-    sub: '월~목 4시간 12만 원 · 인원 추가비 없음 · 우리 가족만 편하게!',
+  { key: 'hashong', name: '하숑하숑', img: 'assets/banner_hashong.jpg', w: 960, h: 280,
+    alt: '광고 · 하숑하숑 — 파주 운정 단독 대관 키즈카페 · 월~목 4시간 12만 원 · 인원 추가비 없음',
     href: 'https://hashonghashong.github.io/guide/' },
-  { key: 'boxpick', name: '박스픽', label: '추천', title: '📦 박스픽 · 고강도 택배박스·주문제작 전문',
-    sub: '전 상품 무료배송 · 기성품 1,000종 이상 규격 · 튼튼한 이중골지',
+  { key: 'boxpick', name: '박스픽', img: 'assets/banner_boxpick.jpg', w: 960, h: 280,
+    alt: '광고 · 박스픽 — 고강도 택배박스 · 주문제작 전문 · 전 상품 무료배송 · 기성품 1,000종 이상',
     href: 'https://smartstore.naver.com/boxpick?nt_source=gwansang&nt_medium=banner&nt_campaign=rolling' }
 ];
-const RB_INTERVAL_MS = 4500;
+const RB_INTERVAL_MS = 3000;
 const RB_TOUCH_RESUME_MS = 2500;
 const rollBanners = [];
-
-function rbFit(banner){
-  const card = banner.card;
-  if (!card || !card.offsetWidth) return;   // 숨겨진 화면에서는 측정 불가 → 화면이 보일 때 다시 맞춘다
-  banner.slides.forEach(({ title, sub }) => {
-    [[title, 11.5], [sub, 11]].forEach(([el, base]) => {
-      let fs = base;
-      el.style.fontSize = fs + 'px';
-      while (fs > 9.5 && el.scrollWidth > el.clientWidth + 0.5) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
-    });
-  });
-  banner.fitted = true;
-}
 
 function rbShow(b, n, byUser){
   const total = RB_SLIDES.length;
@@ -3319,17 +3302,24 @@ function rbShow(b, n, byUser){
 }
 
 function initRollBanner(slot){
+  // 배너 위 광고 표시 라벨 (이미지 안 우측 상단 AD 배지와 함께 이중 표기)
+  const note = document.createElement('div');
+  note.className = 'rb-adnote';
+  const badge = document.createElement('span'); badge.className = 'rb-ad-badge'; badge.textContent = 'AD';
+  const noteTxt = document.createElement('span'); noteTxt.textContent = '광고 · 제휴 배너';
+  note.append(badge, noteTxt);
+
   const card = document.createElement('div');
   card.className = 'rb-card';
   card.setAttribute('role', 'group');
-  card.setAttribute('aria-roledescription', '캐러셀');
-  card.setAttribute('aria-label', '추천 배너 · 하숑하숑과 박스픽');
+  card.setAttribute('aria-roledescription', '광고 캐러셀');
+  card.setAttribute('aria-label', '광고 배너 · 하숑하숑과 박스픽');
 
   const view = document.createElement('div');
   view.className = 'rb-view';
 
   const banner = { slot, card, slides: [], dotBtns: [], i: 0, timer: 0, touchTimer: 0,
-                   hovering: false, touching: false, visible: false, fitted: false };
+                   hovering: false, touching: false, visible: false };
 
   banner.slides = RB_SLIDES.map((s, i) => {
     const a = document.createElement('a');
@@ -3337,35 +3327,32 @@ function initRollBanner(slot){
     a.href = s.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
     a.dataset.key = s.key;
     if (i > 0) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); }
-    const row = document.createElement('span'); row.className = 'rb-title-row';
-    const lab = document.createElement('span'); lab.className = 'rb-label'; lab.textContent = s.label;
-    const title = document.createElement('span'); title.className = 'rb-title'; title.textContent = s.title;
-    const go = document.createElement('span'); go.className = 'rb-go'; go.setAttribute('aria-hidden', 'true'); go.textContent = '바로가기 ↗';
-    row.append(lab, title, go);
-    const sub = document.createElement('span'); sub.className = 'rb-sub'; sub.textContent = s.sub;
-    a.append(row, sub);
+    const img = document.createElement('img');
+    img.src = s.img; img.alt = s.alt; img.width = s.w; img.height = s.h;
+    img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
+    a.appendChild(img);
     view.appendChild(a);
-    return { a, title, sub };
+    return { a, img };
   });
 
   const dots = document.createElement('div');
   dots.className = 'rb-dots';
   dots.setAttribute('role', 'tablist');
-  dots.setAttribute('aria-label', '추천 배너 전환');
+  dots.setAttribute('aria-label', '광고 배너 전환');
   banner.dotBtns = RB_SLIDES.map((s, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'rb-dot' + (i === 0 ? ' on' : '');
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
-    b.setAttribute('aria-label', (i + 1) + '번 배너 · ' + s.name);
+    b.setAttribute('aria-label', (i + 1) + '번 광고 배너 · ' + s.name);
     b.addEventListener('click', (e) => { e.preventDefault(); rbShow(banner, i, true); });
     dots.appendChild(b);
     return b;
   });
 
   card.append(view, dots);
-  slot.appendChild(card);
+  slot.append(note, card);
   rollBanners.push(banner);
 
   function schedule(){
@@ -3396,13 +3383,12 @@ function initRollBanner(slot){
     const io = new IntersectionObserver((ents) => {
       ents.forEach((en) => {
         banner.visible = en.isIntersecting;
-        if (banner.visible) rbFit(banner);
         schedule();
       });
     }, { threshold: 0.05 });
     io.observe(card);
   } else {
-    banner.visible = true; rbFit(banner); schedule();
+    banner.visible = true; schedule();
   }
 }
 
@@ -3410,9 +3396,6 @@ document.querySelectorAll('[data-rb-slot]').forEach(initRollBanner);
 document.addEventListener('visibilitychange', () => {
   rollBanners.forEach((b) => { if (!document.hidden) b.schedule(); else clearTimeout(b.timer); });
 });
-let rbResizeT = 0;
-window.addEventListener('resize', () => { clearTimeout(rbResizeT); rbResizeT = setTimeout(() => rollBanners.forEach(rbFit), 150); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => rollBanners.forEach(rbFit));
 
 /* expose a tiny read-only hook for QA */
 window.__gw = {
@@ -3461,11 +3444,13 @@ window.__gw = {
     board: { demo: board.demo, loading: board.loading, sort: board.sort, count: board.posts.length, err: board.err, liked: likedIds().length,
       top3: boardTopList().map(p => ({ id: p.id, text: p.text.slice(0, 24), likes: boardLikeCount(p) })) },
     banner: rollBanners.map(b => ({ screen: b.slot.closest('.screen') ? b.slot.closest('.screen').id : '', active: b.i, activeKey: RB_SLIDES[b.i].key,
-      visible: b.visible, fitted: b.fitted, hovering: b.hovering, touching: b.touching,
+      visible: b.visible, hovering: b.hovering, touching: b.touching,
       height: Math.round(b.card.getBoundingClientRect().height), width: Math.round(b.card.getBoundingClientRect().width),
+      label: b.card.getAttribute('aria-label'),
+      note: b.slot.querySelector('.rb-adnote') ? b.slot.querySelector('.rb-adnote').textContent : '',
       items: b.slides.map(s => ({ key: s.a.dataset.key, href: s.a.getAttribute('href'), target: s.a.target, rel: s.a.rel,
-        titleFs: s.title.style.fontSize, subFs: s.sub.style.fontSize,
-        titleOver: Math.max(0, s.title.scrollWidth - s.title.clientWidth), subOver: Math.max(0, s.sub.scrollWidth - s.sub.clientWidth) })) }))
+        img: s.img.getAttribute('src'), loading: s.img.getAttribute('loading'), alt: s.img.alt,
+        loaded: !!(s.img.complete && s.img.naturalWidth > 0), nw: s.img.naturalWidth, nh: s.img.naturalHeight })) }))
   })
 };
 
