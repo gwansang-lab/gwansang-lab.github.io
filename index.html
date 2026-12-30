@@ -315,7 +315,7 @@ label.btn{cursor:pointer;}
 .share-fallback{border:1px solid var(--gold-line);border-radius:12px;background:rgba(212,175,99,.05);padding:10px 12px;}
 .share-fallback-cap{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 4px;font-size:11px;color:var(--ink-3);letter-spacing:.02em;}
 .share-fallback-cap span{font-size:10.5px;color:var(--gold);white-space:nowrap;}
-.share-fallback-text{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);word-break:keep-all;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;cursor:text;}
+.share-fallback-text{margin:0;white-space:pre-line;font-size:13.5px;line-height:1.5;color:var(--ink);word-break:keep-all;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;cursor:text;}
 .share-fallback-text:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;border-radius:6px;}
 .sns-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .sns-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 10px;border-radius:13px;border:1px solid var(--gold-line-2);background:linear-gradient(180deg,rgba(212,175,99,.08),rgba(212,175,99,.025));color:var(--gold-2);font-size:13.5px;font-weight:700;letter-spacing:-.01em;text-decoration:none;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .14s ease,background .18s,border-color .18s;}
@@ -2035,35 +2035,65 @@ choices.forEach(b => b.addEventListener('click', () => {
 }));
 
 /* ════════════════ share card (Canvas PNG 1080×1350) ════════════════ */
-function wrapLines(g, text, maxW){
-  const words = String(text).split(' ');
-  const lines = [];
-  let cur = '';
-  for (const w of words) {
-    const test = cur ? cur + ' ' + w : w;
-    if (!cur || g.measureText(test).width <= maxW) cur = test;
-    else { lines.push(cur); cur = w; }
-  }
-  if (cur) lines.push(cur);
-  return lines;
+/* 공유 카드 — 미래·성격·직업 3가지 결과를 다크·골드 톤 한 장에 모두 담는다. */
+const CARD_ICONS = {
+  future: ['M3.5 8.5l4.5 4L12 5l4 7.5 4.5-4L19 18H5L3.5 8.5z', 'M5.5 21h13'],
+  persona: ['M9.5 4.5A3.5 3.5 0 0 0 6 8a3 3 0 0 0-1 5.8A3.5 3.5 0 0 0 9 19h1.5V6.5a2 2 0 0 0-1-2z',
+            'M14.5 4.5A3.5 3.5 0 0 1 18 8a3 3 0 0 1 1 5.8A3.5 3.5 0 0 1 15 19h-1.5V6.5a2 2 0 0 1 1-2z',
+            'M12 4.5v15M9 9c-.9.2-1.5.9-1.7 1.8M15 12c.8.2 1.4.9 1.7 1.8'],
+  job: ['M5.5 7.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z',
+        'M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5', 'M3.5 12.5h17']
+};
+function drawCardIcon(g, key, cx, cy, size, color){
+  g.save();
+  g.translate(cx - size / 2, cy - size / 2);
+  g.scale(size / 24, size / 24);
+  g.strokeStyle = color; g.lineWidth = 1.65; g.lineCap = 'round'; g.lineJoin = 'round';
+  (CARD_ICONS[key] || []).forEach(d => g.stroke(new Path2D(d)));
+  g.restore();
 }
-function fillWrapped(g, text, x, y, maxW, lh){
-  const lines = wrapLines(g, text, maxW);
-  lines.forEach((ln, i) => g.fillText(ln, x, y + i * lh));
-  return y + lines.length * lh;
+function roundRectPath(g, x, y, w, h, r){
+  g.beginPath();
+  if (typeof g.roundRect === 'function') { g.roundRect(x, y, w, h, r); return; }
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+/* 한 줄에 안 들어가면 글자 크기를 minPx까지 줄여 겹침·잘림을 막는다 */
+function fillFit(g, text, x, y, maxW, px, minPx, weight, family, color){
+  let size = px;
+  g.textAlign = 'left';
+  g.fillStyle = color;
+  g.font = `${weight} ${size}px ${family}`;
+  while (size > minPx && g.measureText(String(text)).width > maxW) {
+    size -= 1;
+    g.font = `${weight} ${size}px ${family}`;
+  }
+  g.fillText(String(text), x, y);
+}
+/* 공유 문구·카드가 함께 쓰는 3가지 요약 (미래·성격·직업) */
+function shareSummary(){
+  const p = currentPersona, r = currentResult;
+  if (!p || !r) return null;
+  const t = p.titles[r.titleIdx] || p.titles[0] || { j: p.name, m: '' };
+  const fa = p.mbti.facade, hi = p.mbti.hidden;
+  return {
+    future: { name: p.name, modern: t.m, king: p.king },
+    persona: { facade: fa, hidden: hi },
+    jobs: (p.jobs || []).map(j => j.title)
+  };
 }
 
 function buildShareCard(){
   const p = currentPersona, r = currentResult;
-  const tab = activeTab || 'future';
-  const W = 1080, H = 1350, PH = 700;
+  const W = 1080, H = 1350, PH = 520;
   shareCanvas.width = W; shareCanvas.height = H;
   const g = shareCanvas.getContext('2d');
   g.textBaseline = 'alphabetic';
+  g.textAlign = 'left';
 
   // ground
   g.fillStyle = '#0a0907'; g.fillRect(0, 0, W, H);
-  let rg = g.createRadialGradient(540, PH, 0, 540, PH, 920);
+  let rg = g.createRadialGradient(540, PH * 0.8, 0, 540, PH * 0.8, 900);
   rg.addColorStop(0, 'rgba(212,175,99,.20)'); rg.addColorStop(1, 'rgba(212,175,99,0)');
   g.fillStyle = rg; g.fillRect(0, 0, W, H);
 
@@ -2074,7 +2104,7 @@ function buildShareCard(){
   let pb = g.createRadialGradient(W / 2, PH * 0.5, 120, W / 2, PH * 0.5, 760);
   pb.addColorStop(0, '#1b1710'); pb.addColorStop(1, '#0a0907');
   g.fillStyle = pb; g.fillRect(0, 0, W, PH);
-  // 전면: 4:5 크롭본 전체 (560×700, 잘림 없음)
+  // 전면: 4:5 크롭본 전체 (잘림 없음)
   const fh = PH, fw = Math.round(PH * 4 / 5), fx = Math.round((W - fw) / 2), fy = 0;
   try { g.drawImage(scanImg, fx, fy, fw, fh); } catch (_) {}
   // subtle gold overlay on the crop
@@ -2087,16 +2117,16 @@ function buildShareCard(){
   g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, fh); g.stroke();
   g.setLineDash([]);
   g.strokeStyle = 'rgba(232,201,130,.5)'; g.lineWidth = 2; g.strokeRect(fx, fy, fw, fh);
-  const sp = new Path2D(spiralPath(W / 2 + 34, PH * 0.52, 6, 160, SPIRAL_ROT));
+  const sp = new Path2D(spiralPath(W / 2 + 34, PH * 0.52, 6, 150, SPIRAL_ROT));
   g.strokeStyle = 'rgba(245,227,176,.72)'; g.lineWidth = 2.4; g.stroke(sp);
   // top shade for labels
-  let ts = g.createLinearGradient(0, 0, 0, 180);
-  ts.addColorStop(0, 'rgba(10,9,7,.72)'); ts.addColorStop(1, 'rgba(10,9,7,0)');
-  g.fillStyle = ts; g.fillRect(0, 0, W, 180);
+  let ts = g.createLinearGradient(0, 0, 0, 170);
+  ts.addColorStop(0, 'rgba(10,9,7,.78)'); ts.addColorStop(1, 'rgba(10,9,7,0)');
+  g.fillStyle = ts; g.fillRect(0, 0, W, 170);
   // bottom fade into ground
-  let lg = g.createLinearGradient(0, PH - 250, 0, PH);
+  let lg = g.createLinearGradient(0, PH - 190, 0, PH);
   lg.addColorStop(0, 'rgba(10,9,7,0)'); lg.addColorStop(1, 'rgba(10,9,7,1)');
-  g.fillStyle = lg; g.fillRect(0, PH - 250, W, 250);
+  g.fillStyle = lg; g.fillRect(0, PH - 190, W, 190);
   g.restore();
 
   // frame
@@ -2105,75 +2135,82 @@ function buildShareCard(){
   // top labels
   g.fillStyle = '#e8c982';
   g.font = '600 25px "Bodoni Moda", "Noto Serif CJK KR", serif';
-  g.fillText('觀相 · 黃金比例 1 : 1.618', 60, 88);
+  g.fillText('觀相 · 黃金比例 1 : 1.618', 60, 86);
   g.textAlign = 'right';
   g.fillStyle = '#f6efdd';
   g.font = '700 30px "Pretendard Variable", Pretendard, "Noto Sans CJK KR", sans-serif';
-  g.fillText(p.name, W - 60, 88);
+  g.fillText(p.name, W - 60, 86);
   g.textAlign = 'left';
 
   const serif = '"Hahmlet", "Noto Serif CJK KR", serif';
   const sans = '"Pretendard Variable", Pretendard, "Noto Sans CJK KR", sans-serif';
   const latin = '"Bodoni Moda", "Noto Serif CJK KR", serif';
-  const LX = 62, RX = W - 62, MAXW = W - 124;
-  let y = 790;
+  const LX = 62, RX = W - 62, MAXW = RX - LX;
+  const CX = LX - 16, CW = MAXW + 32;
 
-  const kick = (txt, next) => {
-    g.fillStyle = '#e8c982'; g.font = `600 22px ${latin}`; g.fillText(txt, LX, y); y += next;
+  const t = p.titles[r.titleIdx] || p.titles[0];
+  const fa = p.mbti.facade, hi = p.mbti.hidden;
+  const jobs = p.jobs || [];
+
+  /* 섹션 공통 틀: 금빛 둥근 배지 아이콘 + 라벨 + 오른쪽 캡션 */
+  const head = (key, label, caption, y0) => {
+    const cx = LX + 24, cy = y0 + 40;
+    g.beginPath(); g.arc(cx, cy, 24, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(212,175,99,.10)'; g.fill();
+    g.strokeStyle = 'rgba(232,201,130,.58)'; g.lineWidth = 1.6; g.stroke();
+    drawCardIcon(g, key, cx, cy, 27, '#e8c982');
+    g.textAlign = 'left'; g.fillStyle = '#e8c982'; g.font = `800 30px ${sans}`;
+    g.fillText(label, LX + 62, y0 + 50);
+    g.textAlign = 'right'; g.fillStyle = '#9c9078'; g.font = `500 20px ${sans}`;
+    g.fillText(caption, RX, y0 + 48);
+    g.textAlign = 'left';
+  };
+  const cardBox = (y0, h) => {
+    roundRectPath(g, CX, y0, CW, h, 22);
+    g.fillStyle = 'rgba(255,238,200,.045)'; g.fill();
+    g.strokeStyle = 'rgba(212,175,99,.30)'; g.lineWidth = 1.5; g.stroke();
   };
 
-  if (tab === 'future') {
-    const t = p.titles[r.titleIdx];
-    kick('한 줄 관상 · “내가 왕이 될 상인가?”', 60);
-    g.fillStyle = '#f6efdd'; g.font = `800 50px ${serif}`;
-    y = fillWrapped(g, t.j, LX, y, MAXW, 62);
-    y = fillWrapped(g, t.m, LX, y + 4, MAXW, 62);
-    y += 26;
-    g.fillStyle = '#e8c982'; g.font = `700 31px ${serif}`;
-    y = fillWrapped(g, p.king, LX, y, MAXW, 44);
-    y += 24;
-    g.fillStyle = '#cfc4ab'; g.font = `600 24px ${sans}`;
-    g.fillText(p.faceKeys.join('  ·  '), LX, y);
-    y += 38;
-    g.fillStyle = '#9c9078'; g.font = `500 21px ${sans}`;
-    g.fillText(`초년 ${p.flow[0].name} → 중년 ${p.flow[1].name} → 말년 ${p.flow[2].name}`, LX, y);
-  } else if (tab === 'persona') {
-    const fa = p.mbti.facade, hi = p.mbti.hidden;
-    kick('성격 · 얼굴이 주는 겉 MBTI vs 숨겨진 반전 성향', 76);
-    g.fillStyle = '#e8c982'; g.font = `600 64px ${latin}`;
-    g.fillText(fa.code, LX, y + 22);
-    g.fillStyle = '#f6efdd'; g.font = `700 30px ${serif}`;
-    g.fillText(fa.label, 300, y - 4);
-    g.fillStyle = '#cfc4ab'; g.font = `500 24px ${sans}`;
-    fillWrapped(g, fa.line, 300, y + 34, W - 362, 34);
-    y += 96;
-    g.strokeStyle = 'rgba(212,175,99,.28)'; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(LX, y); g.lineTo(RX, y); g.stroke();
-    g.fillStyle = '#9c9078'; g.font = `italic 600 21px ${latin}`;
-    g.textAlign = 'right'; g.fillText('V S', RX, y + 32); g.textAlign = 'left';
-    y += 58;
-    g.fillStyle = '#fff0c8'; g.font = `600 64px ${latin}`;
-    g.fillText(hi.code, LX, y + 22);
-    g.fillStyle = '#f6efdd'; g.font = `700 30px ${serif}`;
-    const y2 = fillWrapped(g, hi.label, 300, y - 4, W - 362, 40);
-    g.fillStyle = '#cfc4ab'; g.font = `500 24px ${sans}`;
-    const y3 = fillWrapped(g, hi.line, 300, y2 + 4, W - 362, 34);
-    y = Math.max(y + 130, y3 + 54);
-    g.fillStyle = '#e8c982'; g.font = `600 24px ${sans}`;
-    g.fillText(r.metrics.map((v, i) => `${METRIC_NAMES[i]} ${v}`).join('  ·  '), LX, y);
-  } else {
-    kick('직업 · 어울리는 현대 직업군 3가지', 60);
-    p.jobs.forEach((j, i) => {
-      g.fillStyle = '#e8c982'; g.font = `600 24px ${latin}`;
-      g.fillText('0' + (i + 1), LX, y + 4);
-      g.fillStyle = '#f6efdd'; g.font = `800 36px ${serif}`;
-      g.fillText(j.title, 116, y + 4);
-      g.fillStyle = '#cfc4ab'; g.font = `500 23px ${sans}`;
-      const yy = fillWrapped(g, j.line, 116, y + 44, W - 116 - 62, 32);
-      g.fillStyle = '#9c9078'; g.font = `500 19px ${sans}`;
-      g.fillText(j.tags.map(tg => '#' + tg).join('  '), 116, yy + 2);
-      y = yy + 46;
-    });
+  /* 3개 섹션 — 사진(PH)과 하단 푸터(H-152) 사이에 가운데 정렬 */
+  const H1 = 206, H2 = 202, H3 = 186, GAP = 12;
+  let y0 = Math.round(PH + ((H - 152) - PH - (H1 + H2 + H3 + GAP * 2)) / 2);
+
+  /* ① 👑 미래 */
+  cardBox(y0, H1);
+  head('future', '미래', '한 줄 관상 · 내가 왕이 될 상인가?', y0);
+  fillFit(g, p.name, LX, y0 + 114, MAXW, 46, 34, 800, serif, '#f6efdd');
+  fillFit(g, t.m, LX, y0 + 152, MAXW, 25, 20, 600, sans, '#e8c982');
+  fillFit(g, p.king, LX, y0 + 185, MAXW, 22, 18, 500, sans, '#cfc4ab');
+  y0 += H1 + GAP;
+
+  /* ② 🧠 성격 */
+  cardBox(y0, H2);
+  head('persona', '성격', '겉 MBTI vs 숨겨진 반전 성향', y0);
+  const mbtiRow = (tag, m, by, codeColor, labelColor) => {
+    g.textAlign = 'left'; g.fillStyle = '#e8c982'; g.font = `800 20px ${sans}`;
+    g.fillText(tag, LX, by - 2);
+    g.fillStyle = codeColor; g.font = `600 42px ${latin}`;
+    g.fillText(m.code, LX + 40, by);
+    const cw = g.measureText(m.code).width;
+    const lx = LX + 40 + cw + 18;
+    fillFit(g, m.label, lx, by - 2, RX - lx, 32, 24, 700, serif, labelColor);
+  };
+  mbtiRow('겉', fa, y0 + 104, '#e8c982', '#f6efdd');
+  mbtiRow('속', hi, y0 + 152, '#fff0c8', '#fff3d6');
+  fillFit(g, fa.line, LX, y0 + 184, MAXW, 21, 17, 500, sans, '#a99d84');
+  y0 += H2 + GAP;
+
+  /* ③ 💼 직업 */
+  cardBox(y0, H3);
+  head('job', '직업', '어울리는 현대 직업군 3가지', y0);
+  if (jobs.length) {
+    const j0 = jobs[0];
+    g.textAlign = 'left'; g.fillStyle = '#e8c982'; g.font = `600 26px ${latin}`;
+    g.fillText('01', LX, y0 + 98);
+    fillFit(g, j0.title, LX + 48, y0 + 98, MAXW - 48, 34, 27, 800, serif, '#f6efdd');
+    fillFit(g, j0.line, LX + 48, y0 + 132, MAXW - 48, 23, 19, 500, sans, '#cfc4ab');
+    const others = jobs.slice(1).map((j, i) => '0' + (i + 2) + '  ' + j.title).join('   ·   ');
+    if (others) fillFit(g, others, LX + 48, y0 + 164, MAXW - 48, 22, 18, 600, sans, '#e8c982');
   }
 
   // footer — 구분선 · 면책 · 측정값 · 공개 주소(SITE_URL)
@@ -2186,7 +2223,7 @@ function buildShareCard(){
   const site = siteLabel();
   if (site) {
     g.textAlign = 'right';
-    g.fillStyle = '#f5e3b0'; g.font = `700 22px "Bodoni Moda", ${sans}`;
+    g.fillStyle = '#f5e3b0'; g.font = `700 24px "Bodoni Moda", ${sans}`;
     g.fillText(site, RX, H - 40);
     g.textAlign = 'left';
     g.fillStyle = '#9c9078'; g.font = `600 19px ${sans}`;
@@ -2217,11 +2254,22 @@ function hideToast(){ clearTimeout(toastTimer); toastEl.classList.remove('on'); 
 
 /* ════════════════ 공유하기 (무저장 · 메모리 PNG Blob 또는 공유 문구 복사) ════════════════ */
 function shareText(){
-  const name = (currentPersona && currentPersona.name) || '관상';
-  const base = '내 황금비율 관상은 ' + name + '! 너도 4초 만에 무료로 봐봐';
-  /* 공개 웹(http/https)에서는 링크까지 붙여 친구가 바로 눌러 볼 수 있게 한다. */
-  const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-  return base + (url ? ' ' + url : '');
+  const s = shareSummary();
+  if (!s) return '';
+  const fa = s.persona.facade, hi = s.persona.hidden;
+  /* 미래·성격·직업 3가지 결과를 모두 담아 공유한다. */
+  const lines = [
+    '내 황금비율 AI 관상 결과 ✨',
+    '👑 미래: ' + s.future.name + ' — ' + s.future.modern,
+    '🧠 성격: 겉 ' + fa.code + ' ' + fa.label + ' · 속 ' + hi.code + ' ' + hi.label,
+    '💼 직업: ' + s.jobs.join(' · ')
+  ];
+  /* 공개 웹(http/https)에서는 마지막 줄에 링크를 붙여 친구가 바로 눌러 볼 수 있게 한다. */
+  const site = siteLabel();
+  lines.push('');
+  if (site) { lines.push('너도 4초 만에 무료로 봐봐 👇'); lines.push('https://' + site + '/'); }
+  else lines.push('너도 4초 만에 무료로 봐봐!');
+  return lines.join('\n');
 }
 /* 공유 카드에 적을 공개 주소: SITE_URL 우선, 없으면 공개 웹에서 연 경우의 현재 호스트 */
 function siteLabel(){
