@@ -91,19 +91,33 @@ button{font-family:inherit;}
 .linkbtn:active{opacity:.6;}
 
 /* ─────────── home ─────────── */
-#scr-home{padding-bottom:calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;}
-.hero{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px 22px 20px;}
+/* 2026-12-30 한 화면(첫 화면) 압축 — 카톡·안드로이드 인앱 브라우저(상단 바 제외 360×680·390×700)에서도
+   스크롤 0으로 AD 광고·제휴 배너(하단 점 포함)까지 들어오도록 간격·로고·제목·부제·보안 안내를 슬림화 */
+#scr-home{padding-bottom:calc(12px + env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;}
+#scr-home .topbar{padding:10px 20px 0;min-height:34px;}
+.hero{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px 22px 10px;}
 .hero > *{flex:0 0 auto;}
-.emblem{width:124px;height:124px;margin-bottom:8px;filter:drop-shadow(0 0 20px rgba(212,175,99,.28));}
+.emblem{width:78px;height:78px;margin-bottom:2px;filter:drop-shadow(0 0 16px rgba(212,175,99,.28));}
 .emblem svg{width:100%;height:100%;display:block;}
-.eyebrow{font-family:var(--latin);font-size:11.5px;letter-spacing:.32em;color:var(--gold);margin:0 0 12px;}
-.home-title{font-family:var(--serif);font-weight:800;font-size:33px;line-height:1.3;letter-spacing:-.02em;margin:0 0 12px;color:var(--ink);}
+.eyebrow{font-family:var(--latin);font-size:10px;letter-spacing:.3em;color:var(--gold);margin:0 0 5px;}
+.home-title{font-family:var(--serif);font-weight:800;font-size:27px;line-height:1.18;letter-spacing:-.02em;margin:0 0 7px;color:var(--ink);}
 .home-title em{font-style:normal;background:linear-gradient(180deg,#fff2cf 0%,#e8c982 55%,#c9a050 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}
-.home-sub{font-size:14px;line-height:1.68;color:var(--ink-2);margin:0 0 16px;word-break:keep-all;}
-.chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:0;flex:0 0 auto;}
-.chips li{font-size:12.5px;font-weight:600;color:var(--gold-2);border:1px solid rgba(212,175,99,.36);background:rgba(212,175,99,.08);padding:6px 12px;border-radius:999px;white-space:nowrap;}
-.cta{display:flex;flex-direction:column;gap:14px;padding:0 20px;}
+.home-sub{font-size:13px;line-height:1.5;color:var(--ink-2);margin:0 0 9px;word-break:keep-all;}
+.chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0;margin:0;flex:0 0 auto;}
+.chips li{font-size:11.5px;font-weight:600;color:var(--gold-2);border:1px solid rgba(212,175,99,.36);background:rgba(212,175,99,.08);padding:4px 10px;border-radius:999px;white-space:nowrap;}
+.cta{display:flex;flex-direction:column;gap:8px;padding:0 20px;}
 .cta > *{flex:0 0 auto;}
+#scr-home .btn{min-height:50px;font-size:15.5px;}
+#scr-home #btnUpload{min-height:50px;}
+#scr-home #btnSample{min-height:44px;font-size:14.5px;}
+#privacy-home{font-size:11px;line-height:1.45;padding:6px 10px;border-radius:10px;}
+#scr-home .tiny{font-size:10.5px;line-height:1.4;}
+/* 어떤 기준으로 보나요? + 의견·리뷰 게시판 — 가로 2버튼 1줄 슬림 링크 */
+.home-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.home-links .home-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:34px;max-width:100%;margin:0;padding:0 6px;border-radius:999px;border:1px solid var(--gold-line-2);background:rgba(212,175,99,.05);color:var(--gold-2);font-family:inherit;font-size:10.8px;font-weight:600;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;text-align:center;transition:background .18s,transform .14s,border-color .18s;}
+.home-links .home-link.home-board{color:var(--ink-2);border-color:rgba(212,175,99,.3);}
+.home-links .home-link:active{transform:scale(.97);background:rgba(212,175,99,.14);border-color:rgba(212,175,99,.58);}
+@media (hover:hover){.home-links .home-link:hover{background:rgba(212,175,99,.11);}}
 
 .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:54px;border-radius:15px;border:0;font-size:16px;font-weight:700;letter-spacing:-.01em;cursor:pointer;transition:transform .14s ease, filter .14s ease, opacity .14s ease;user-select:none;}
 .btn:active{transform:scale(.975);}
@@ -449,10 +463,16 @@ body.sheet-open{overflow:hidden;}
 
 /* ═══════════ 하단 광고(AD) 롤링 배너 (하숑하숑 ↔ 박스픽) — 이미지 배너 960×280 · 일반 흐름 배치 ═══════════ */
 .rb-slot{margin:14px 16px 0;}
-#scr-home > .rb-slot{margin:14px 20px 0;}
+#scr-home > .rb-slot{margin:10px 20px 0;}
 .res-actions .rb-slot{margin:0;}
 .rb-adnote{display:flex;align-items:center;gap:5px;margin:0 0 5px 2px;font-size:10px;font-weight:700;line-height:1.2;letter-spacing:.02em;color:var(--ink-3);}
 .rb-ad-badge{display:inline-block;font-size:9px;font-weight:800;line-height:1.25;letter-spacing:.08em;color:#e9e3d3;padding:1px 5px 1.5px;border-radius:4px;border:1px solid rgba(233,227,211,.55);background:rgba(255,255,255,.06);}
+/* 광고 문의 → 배너 라벨 줄 오른쪽 끝 · 줄바꿈 없이 같은 줄(높이 0px 증가) · ::after로 탭 영역만 넓힘 */
+.rb-inquiry{position:relative;margin-left:auto;flex:0 0 auto;background:none;border:0;padding:0 2px;color:var(--gold-2);font-family:inherit;font-size:10px;font-weight:700;line-height:1.2;letter-spacing:.02em;white-space:nowrap;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(212,175,99,.45);text-underline-offset:2.5px;}
+.rb-inquiry:visited{color:var(--gold-2);}
+.rb-inquiry::after{content:"";position:absolute;left:-6px;right:-4px;top:-9px;bottom:-9px;}
+.rb-inquiry:active{opacity:.6;}
+@media (hover:hover){.rb-inquiry:hover{color:var(--gold-3);}}
 .rb-card{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--gold-line-2);background:#101512;
   box-shadow:0 10px 26px rgba(0,0,0,.32), inset 0 1px 0 rgba(245,227,176,.08);}
 .rb-view{position:relative;width:100%;aspect-ratio:960 / 280;overflow:hidden;background:#101512;}
@@ -523,9 +543,8 @@ body.sheet-open{overflow:hidden;}
 [hidden]{display:none!important;}
 
 @media (max-height:700px){
-  .emblem{width:96px;height:96px;}
-  .home-title{font-size:29px;}
-  .home-sub{font-size:13px;margin-bottom:12px;}
+  .emblem{width:74px;height:74px;}
+  .home-title{font-size:26px;}
   .hero-card{padding-top:16px;}
   .fate-title span{font-size:21px;}
 }
@@ -559,8 +578,8 @@ body.sheet-open{overflow:hidden;}
         </svg>
       </div>
       <p class="eyebrow">黃金比例 1 : 1.618</p>
-      <h1 class="home-title">얼굴 한 장,<br><em>세 가지 이야기</em></h1>
-      <p class="home-sub">4초의 황금비율 스캔이 끝나면,<br>미래 · 성격 · 직업 중 궁금한 관상을 골라 보세요.</p>
+      <h1 class="home-title">얼굴 한 장, <em>세 가지 이야기</em></h1>
+      <p class="home-sub">미래 · 성격 · 직업을 4초 만에 확인하세요</p>
       <ul class="chips" aria-label="관상 종류">
         <li>👑 미래</li><li>🧠 성격</li><li>💼 직업</li>
       </ul>
@@ -571,19 +590,21 @@ body.sheet-open{overflow:hidden;}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20v10H4v-10z"/><circle cx="12" cy="13.4" r="3.2"/></svg>
         사진 올려 관상 보기
       </label>
-      <p class="privacy" id="privacy-home">🔒 업로드한 사진은 서버나 기기에 따로 저장되지 않으며, 브라우저 화면 안에서만 분석 후 즉시 사라집니다.</p>
+      <p class="privacy" id="privacy-home">🔒 사진은 저장·전송되지 않고, 분석 후 즉시 사라집니다.</p>
       <button class="btn ghost" id="btnSample" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/><path d="M18.5 16l.7 2.3 2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.3z"/></svg>
         사진 없이 샘플로 체험하기
       </button>
       <p class="tiny">샘플 얼굴은 오리지널 일러스트 · 계산은 브라우저 안에서만</p>
-      <button class="crit-btn" id="btnCriteriaHome" type="button" aria-haspopup="dialog" aria-controls="critSheet">📖 어떤 기준으로 보나요? (근거·문헌)</button>
+      <div class="home-links">
+        <button class="crit-btn home-link" id="btnCriteriaHome" type="button" aria-haspopup="dialog" aria-controls="critSheet">📖 어떤 기준으로 보나요?</button>
+        <button class="fb-btn home-link home-board" id="btnBoardHome" type="button">💬 의견·리뷰 한 줄 게시판</button>
+      </div>
     </div>
 
     <!-- 하단 추천 롤링 배너 (하숑하숑 ↔ 박스픽) · 푸터 위 · JS가 채운다 -->
     <div class="rb-slot" data-rb-slot></div>
     <footer class="foot">무료 체험 데모 · 재미·자기이해용이며 실제 관상/심리/미래를 예측하지 않습니다.</footer>
-    <button class="fb-btn home-board" id="btnBoardHome" type="button">💬 의견·리뷰 한 줄 게시판</button>
   </section>
 
   <!-- ══════════ 1.5 CROP · 얼굴 영역 맞추기 ══════════ -->
@@ -1044,6 +1065,11 @@ const SHARE_TITLE = 'AI 관상 테스트 · 내가 왕이 될 상인가?';
    · SITE_URL: 공유 카드 PNG 하단에 표시할 공개 주소(도메인만. 예: 'gwansang-lab.github.io').
      빈 값이면 공개 웹(http/https)에서 열렸을 때 location.host를 자동으로 쓰고, 파일로 열면 표시하지 않는다. */
 const SITE_URL = 'gwansang-lab.github.io';
+
+/* ════════════════ 설정: 광고·제휴 문의 링크 ════════════════
+   · 배너 라벨 줄 오른쪽 `광고 문의 →`가 열 주소(오픈채팅). 새 탭(noopener noreferrer)으로 열립니다.
+   · 빈 값이면 누를 때 안내 토스트만 보여 줍니다. */
+const AD_INQUIRY_URL = 'https://open.kakao.com/o/swhLoK3i';
 
 /* ════════════════ 설정: MediaPipe Face Landmarker (브라우저 내 얼굴 478점 측정) ════════════════
    · @mediapipe/tasks-vision (Apache-2.0) + face_landmarker.task(float16) 모델을 공개 CDN에서
@@ -3312,10 +3338,10 @@ bwText.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDe
 bwSubmit.addEventListener('click', boardSubmit);
 boardUpdateCount(); boardSyncSortUI();
 
-/* ════════════════ 하단 광고(AD) 롤링 배너 (하숑하숑 ↔ 박스픽) — 가로형 이미지 배너 960×280 ════════════════
+/* ════════════════ 하단 광고(AD) 롤링 배너 (하숑하숑 ↔ 박스픽 ↔ 디오넷) — 가로형 이미지 배너 960×280 ════════════════
    · 슬라이드 = <a><img loading="lazy"> — 문구·AD 배지는 이미지 안에 baked-in(한글 깨짐 0)
-   · 배너 위 `AD 광고` 라벨 + 컨테이너 aria-label="광고 배너" 로 광고임을 명확히 표시
-   · 3초 간격 자동 전환 · 하단 점(●○) 클릭 수동 전환 · 마우스 호버/터치 시 잠깐 정지
+   · 배너 위 `AD 광고 · 제휴 배너` 라벨 + 오른쪽 끝 `광고 문의 →`(AD_INQUIRY_URL) + 컨테이너 aria-label="광고 배너" 로 광고임을 명확히 표시
+   · 3초 간격 자동 전환 · 하단 점(●○○) 클릭 수동 전환 · 마우스 호버/터치 시 잠깐 정지
    · <a target="_blank" rel="noopener noreferrer"> 새 창 열림
    · 홈·결과·게시판 화면 하단(푸터 위)에 각각 1개 — 일반 흐름 배치라 본문·결과 카드·스캔 화면을 가리지 않는다. */
 const RB_SLIDES = [
@@ -3324,11 +3350,20 @@ const RB_SLIDES = [
     href: 'https://hashonghashong.github.io/guide/' },
   { key: 'boxpick', name: '박스픽', img: 'assets/banner_boxpick.jpg', w: 960, h: 280,
     alt: '광고 · 박스픽 — 고강도 택배박스 · 주문제작 전문 · 전 상품 무료배송 · 기성품 1,000종 이상',
-    href: 'https://smartstore.naver.com/boxpick?nt_source=gwansang&nt_medium=banner&nt_campaign=rolling' }
+    href: 'https://smartstore.naver.com/boxpick?nt_source=gwansang&nt_medium=banner&nt_campaign=rolling' },
+  { key: 'deonet', name: '디오넷', img: 'assets/banner_deonet.jpg', w: 960, h: 280,
+    alt: '광고 · 디오넷 — 3PL 물류 전문 기업 · 이지어드민 · 작업비 + 택배비 = 2,600원~ · 쿠팡 로켓·그로스 · 세트포장 · 검수 · 재포장 · 위치 : 파주 산남동',
+    href: 'https://naver.me/GVENd622' }
 ];
 const RB_INTERVAL_MS = 3000;
 const RB_TOUCH_RESUME_MS = 2500;
 const rollBanners = [];
+
+/* 광고·제휴 문의 — AD_INQUIRY_URL이 비었으면 안내 토스트만 (값이 있으면 <a target=_blank>가 직접 새 탭으로 연다) */
+function onAdInquiry(){
+  if (AD_INQUIRY_URL) window.open(AD_INQUIRY_URL, '_blank', 'noopener,noreferrer');
+  else toast('광고·제휴 문의 채널을 곧 연결합니다.');
+}
 
 function rbShow(b, n, byUser){
   const total = RB_SLIDES.length;
@@ -3368,13 +3403,24 @@ function initRollBanner(slot){
   note.className = 'rb-adnote';
   const badge = document.createElement('span'); badge.className = 'rb-ad-badge'; badge.textContent = 'AD';
   const noteTxt = document.createElement('span'); noteTxt.textContent = '광고 · 제휴 배너';
-  note.append(badge, noteTxt);
+  const inq = document.createElement('a');
+  inq.className = 'rb-inquiry';
+  inq.textContent = '광고 문의 →';
+  if (AD_INQUIRY_URL) {
+    inq.href = AD_INQUIRY_URL; inq.target = '_blank'; inq.rel = 'noopener noreferrer';
+    inq.setAttribute('aria-label', '광고·제휴 문의 (새 창)');
+  } else {
+    inq.href = '#';
+    inq.setAttribute('aria-label', '광고·제휴 문의');
+    inq.addEventListener('click', (e) => { e.preventDefault(); onAdInquiry(); });
+  }
+  note.append(badge, noteTxt, inq);
 
   const card = document.createElement('div');
   card.className = 'rb-card';
   card.setAttribute('role', 'group');
   card.setAttribute('aria-roledescription', '광고 캐러셀');
-  card.setAttribute('aria-label', '광고 배너 · 하숑하숑과 박스픽');
+  card.setAttribute('aria-label', '광고 배너 · 하숑하숑, 박스픽, 디오넷');
 
   const view = document.createElement('div');
   view.className = 'rb-view';
@@ -3518,6 +3564,7 @@ window.__gw = {
       height: Math.round(b.card.getBoundingClientRect().height), width: Math.round(b.card.getBoundingClientRect().width),
       label: b.card.getAttribute('aria-label'),
       note: b.slot.querySelector('.rb-adnote') ? b.slot.querySelector('.rb-adnote').textContent : '',
+      inquiry: b.slot.querySelector('.rb-inquiry') ? b.slot.querySelector('.rb-inquiry').textContent : '',
       items: b.slides.map(s => ({ key: s.a.dataset.key, href: s.a.getAttribute('href'), target: s.a.target, rel: s.a.rel,
         img: s.img.getAttribute('src'), loading: s.img.getAttribute('loading'), alt: s.img.alt,
         loaded: !!(s.img.complete && s.img.naturalWidth > 0), nw: s.img.naturalWidth, nh: s.img.naturalHeight })) }))
