@@ -42,10 +42,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Hahmlet:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <!--
-  AI 관상 테스트 (공개 웹 배포본 · 미니앱 v1.2 기반 · 2026-12-30)
+  AI 관상 테스트 (공개 웹 배포본 · v2 MediaPipe 478점 · 2026-12-30)
   ─────────────────────────────────────────────────────────────
-  · 다크 에디토리얼 + 골드 황금비율(φ) 스캔 연출, 단일 HTML (외부 요청은 폰트 CDN 2곳만)
-  · 흐름: 사진 업로드 → 얼굴 영역 맞추기(4:5 드래그·핀치·슬라이더 크롭) → 4.0초 스캔 → 👑 미래 / 🧠 성격 / 💼 직업 선택 → 결과 → Canvas PNG 저장
+  · 다크 에디토리얼 + 골드 황금비율(φ) 스캔 연출, 단일 HTML
+    (외부 요청: 폰트 CDN 2곳 + 브라우저 내 얼굴 랜드마크 모델 MediaPipe 공개 CDN 2곳 — 라이브러리·모델만 내려받고 사진은 전송하지 않음)
+  · 흐름: 사진 업로드 → 얼굴 영역 맞추기(4:5 드래그·핀치·슬라이더 크롭) → 4.0초 스캔(실제 478점 랜드마크 오버레이) → 👑 미래 / 🧠 성격 / 💼 직업 선택 → 결과 → Canvas PNG 저장
+  · 측정: 사용자 브라우저 안에서 @mediapipe/tasks-vision Face Landmarker(478점, Apache-2.0)로 삼정 비율·좌우 대칭도·눈 간격/크기·코 길이/폭·입꼬리 기울기·턱선 너비를 실제 랜드마크 좌표로 계산.
+    모델 미로딩·얼굴 미검출 시 기존 Canvas(96×96 특징) 보조 분석으로 자동 폴백.
   · 샘플 체험은 크롭 단계를 건너뛰고 바로 스캔으로 간다.
   · 사진 무저장 원칙: localStorage / sessionStorage / IndexedDB / 쿠키 / 서버 어디에도 저장·전송하지 않는다.
     메모리(ObjectURL · Canvas)에서만 읽고, 다시 보기·취소·pagehide·beforeunload 에서 즉시 해제·초기화한다.
@@ -441,6 +444,48 @@ body.sheet-open{overflow:hidden;}
 .board-loading,.b-empty{font-size:12.5px;color:var(--ink-3);margin:14px 2px;text-align:center;line-height:1.5;}
 .board-foot{font-size:11px;color:var(--ink-4);text-align:center;line-height:1.55;margin:16px 20px 0;word-break:keep-all;}
 
+/* ═══════════ v2 · MediaPipe 478점 랜드마크 오버레이 & 정밀 측정 카드 ═══════════ */
+.scan-status{margin:8px 20px 0;font-size:11px;line-height:1.5;color:var(--ink-3);text-align:center;min-height:17px;word-break:keep-all;}
+.scan-status.ok{color:var(--gold-2);}
+#lmOverlay{opacity:0;transition:opacity .5s ease;}
+#lmOverlay.on{opacity:1;}
+.lm-line{fill:none;stroke:#f5e3b0;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2.5px rgba(245,227,176,.75));}
+.lm-oval{stroke:#d4af63;stroke-width:.85;opacity:.62;}
+.lm-jaw{stroke:#e8c982;stroke-width:1.05;opacity:.9;}
+.lm-brow{stroke:#e8c982;stroke-width:1.15;opacity:.92;}
+.lm-eyes{stroke:#fff2cf;stroke-width:1;opacity:.95;}
+.lm-nose{stroke:#f0d48e;stroke-width:.95;opacity:.9;}
+.lm-lips{stroke:#f5e3b0;stroke-width:1.1;opacity:.95;}
+.lm-lips-in{stroke-width:.8;opacity:.7;}
+.lm-dot{fill:#f5e3b0;filter:drop-shadow(0 0 2px rgba(245,227,176,.9));animation:lmTwinkle 1.9s ease-in-out infinite;}
+@keyframes lmTwinkle{0%,100%{opacity:.28}50%{opacity:1}}
+#lmOverlay.still .lm-dot{animation:none;opacity:.85;}
+.lm-iris{fill:none;stroke:#fff2cf;stroke-width:1.1;opacity:.95;filter:drop-shadow(0 0 2px rgba(255,242,207,.8));}
+.lm-anchor{fill:#fff3d4;stroke:#d4af63;stroke-width:.8;filter:drop-shadow(0 0 3px rgba(245,227,176,1));animation:lmTwinkle 1.6s ease-in-out infinite;}
+
+.measure-card{margin:10px 16px 2px;padding:12px 13px 11px;border-radius:16px;border:1px solid var(--gold-line);background:linear-gradient(180deg,rgba(212,175,99,.075),rgba(212,175,99,.015));}
+.mc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.mc-badge{font-size:11px;font-weight:700;color:var(--gold-2);letter-spacing:-.01em;line-height:1.4;}
+.mc-badge.is-canvas{color:var(--ink-2);}
+.mc-toggle{flex:0 0 auto;min-height:34px;padding:4px 11px;border-radius:999px;border:1px solid var(--gold-line-2);background:rgba(212,175,99,.08);color:var(--gold-2);font-size:11.5px;font-weight:700;cursor:pointer;}
+.mc-toggle:active{background:rgba(212,175,99,.2);}
+.mc-toggle[aria-expanded="true"]{background:rgba(212,175,99,.22);}
+.mc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;}
+.mc-cell{min-width:0;padding:7px 9px 6px;border-radius:10px;background:rgba(10,9,7,.5);border:1px solid rgba(212,175,99,.14);}
+.mc-k{display:block;font-size:10px;color:var(--ink-3);letter-spacing:.01em;margin-bottom:2px;white-space:nowrap;}
+.mc-v{display:block;font-size:13px;font-weight:800;color:var(--gold-2);line-height:1.3;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mc-s{display:block;margin-top:2px;font-size:9.5px;color:var(--ink-3);line-height:1.35;word-break:keep-all;}
+.mc-notice{margin-top:9px;padding:9px 10px;border-radius:10px;border:1px solid rgba(212,175,99,.28);background:rgba(212,175,99,.08);font-size:11.5px;line-height:1.55;color:#d3c5a4;word-break:keep-all;}
+.mc-notice b{color:var(--gold-2);}
+.mc-retry{margin-top:7px;min-height:38px;padding:5px 13px;border-radius:999px;border:1px solid var(--gold-line-2);background:rgba(212,175,99,.1);color:var(--gold-2);font-size:11.5px;font-weight:700;cursor:pointer;}
+.mc-retry:active{background:rgba(212,175,99,.22);}
+.mc-overlay{margin-top:9px;}
+.mc-stage{position:relative;width:min(100%,250px);margin:0 auto;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:1px solid var(--gold-line-2);background:#14110b;}
+.mc-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.mc-stage svg{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.mc-overlay-cap{margin:6px 0 0;text-align:center;font-size:10px;line-height:1.45;color:var(--ink-4);word-break:keep-all;}
+.mc-foot{margin:8px 0 0;font-size:10px;line-height:1.5;color:var(--ink-4);word-break:keep-all;}
+
 /* 넓은 화면(PC)에서는 430px 칼럼이 의도된 프레임처럼 보이게 */
 @media (min-width:600px){
   #app{box-shadow:0 0 0 1px rgba(212,175,99,.12), 0 0 70px rgba(0,0,0,.55);}
@@ -697,6 +742,9 @@ body.sheet-open{overflow:hidden;}
         </g>
         <text id="scanAnno" x="200" y="330" text-anchor="middle">대칭 축 · SYMMETRY AXIS</text>
 
+        <!-- MediaPipe 478점 랜드마크 오버레이 (검출되면 JS가 채운다) -->
+        <g id="lmOverlay"></g>
+
         <!-- scan line -->
         <g id="scanline" opacity="0">
           <rect x="0" y="-42" width="400" height="42" fill="url(#bandGrad)"/>
@@ -711,6 +759,7 @@ body.sheet-open{overflow:hidden;}
     <div class="progress">
       <div class="segbar" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
     </div>
+    <p class="scan-status" id="scanStatus" aria-live="polite"></p>
 
     <p class="privacy small scan-privacy">🔒 업로드한 사진은 서버나 기기에 따로 저장되지 않으며, 브라우저 화면 안에서만 분석 후 즉시 사라집니다.</p>
     <p class="foot">무료 체험 데모 · 재미·자기이해용이며 실제 관상/심리/미래를 예측하지 않습니다.</p>
@@ -764,6 +813,24 @@ body.sheet-open{overflow:hidden;}
           <span class="choice-arrow" aria-hidden="true">→</span>
         </button>
       </div>
+
+      <!-- v2 · 실제 랜드마크 478점 정밀 측정 카드 (MediaPipe / Canvas 폴백 모드 표시) -->
+      <section class="measure-card" id="measureCard" aria-label="정밀 얼굴 측정값">
+        <div class="mc-head">
+          <span class="mc-badge" id="mcBadge">📐 정밀 얼굴 측정</span>
+          <button class="mc-toggle" id="mcToggle" type="button" aria-expanded="false" aria-controls="mcOverlay" hidden>측정점 보기</button>
+        </div>
+        <div class="mc-grid" id="mcGrid"></div>
+        <div class="mc-notice" id="mcNotice" hidden></div>
+        <div class="mc-overlay" id="mcOverlay" hidden>
+          <div class="mc-stage">
+            <img id="mcImg" alt="측정된 얼굴 랜드마크 오버레이">
+            <svg id="mcSvg" viewBox="0 0 400 500" aria-hidden="true"></svg>
+          </div>
+          <p class="mc-overlay-cap">실제 검출된 478개 랜드마크의 좌표를 그대로 표시 · 사진은 기기 밖으로 나가지 않아요</p>
+        </div>
+        <p class="mc-foot" id="mcFoot"></p>
+      </section>
 
       <article class="panel" id="panel-future" role="tabpanel" hidden></article>
       <article class="panel" id="panel-persona" role="tabpanel" hidden></article>
@@ -900,12 +967,12 @@ body.sheet-open{overflow:hidden;}
 
     <section class="sheet-sec" aria-labelledby="critH3">
       <h4 id="critH3"><span class="no">03</span> 이 서비스가 실제로 계산하는 방식</h4>
-      <p class="body-txt">현재 데모는 서버 AI가 아니라 <b>브라우저 안 캔버스(Canvas)</b>에서 사진을 96×96으로 줄여 아래 특징을 숫자화합니다.</p>
+      <p class="body-txt">현재 버전은 서버 AI가 아니라 사용자 브라우저 안의 <b>MediaPipe Face Landmarker(478점)</b>로 이목구비 비율을 직접 계산합니다(사진 서버 전송 0·무저장). 모델 미로딩 시 Canvas 보조 분석으로 폴백합니다.</p>
       <div class="chips-mono">
-        <span>밝기</span><span>대비</span><span>색온도</span><span>채도</span><span>좌우 대칭 분포</span><span>상·중·하 삼정 명암 비율</span><span>중앙 디테일</span>
+        <span>삼정 비율(랜드마크 Y좌표)</span><span>좌우 대칭도</span><span>눈 간격·크기</span><span>코 길이·폭</span><span>입꼬리 기울기</span><span>턱선 너비 비율</span>
       </div>
-      <p class="body-txt" style="margin-top:10px">이 숫자들과 픽셀 표본 해시를 시드로 8종 관상 페르소나 중 하나를 결정론적으로 매칭합니다. 그래서 <b>같은 사진 = 항상 같은 결과</b>가 나오고, 사진 픽셀은 계산 직후 즉시 지웁니다.</p>
-      <div class="sheet-callout"><b>향후 정식 버전</b> — 기기 안에서 얼굴 랜드마크(눈·코·입 좌표)를 정밀 측정해 삼정 비율·대칭을 실제 좌표로 계산하는 방식으로 확장할 수 있습니다. 이 역시 서버 전송 없이 기기 내 처리 원칙을 지킵니다.</div>
+      <p class="body-txt" style="margin-top:10px">478개 랜드마크(이마·미간·코끝·턱끝, 눈·광대·입꼬리·턱선)의 실제 좌표에서 <b>삼정(상·중·하) 비율, 좌우 대칭도, 눈 간격·크기 비율, 코 길이·폭 비율, 입꼬리 기울기(상승·수평·하락), 턱선 너비 비율</b>을 뽑습니다. 이 벡터를 8종 관상 페르소나 점수와 5지표에 결정론적으로 반영하므로 <b>같은 사진 = 항상 같은 결과</b>가 나오고, 사진 픽셀은 계산 직후 즉시 지웁니다.</p>
+      <div class="sheet-callout"><b>무엇을 내려받나요?</b> 얼굴 측정 모델(MediaPipe · Apache-2.0)과 라이브러리만 공개 CDN(jsDelivr · Google Storage)에서 내려받습니다. 사진은 기기 밖으로 나가지 않습니다. 모델이 안 뜨거나(오프라인·구형 기기) 얼굴을 찾지 못하면 기존 <b>Canvas 보조 분석</b>(밝기·대비·색온도·좌우 대칭 분포·삼정 명암 비율)으로 자동 폴백하고, 결과 화면의 측정 카드에 어느 방식으로 쟀는지 그대로 표시합니다.</div>
     </section>
 
     <section class="sheet-sec" aria-labelledby="critH4">
@@ -938,6 +1005,19 @@ const SHARE_TITLE = 'AI 관상 테스트 · 내가 왕이 될 상인가?';
      빈 값이면 공개 웹(http/https)에서 열렸을 때 location.host를 자동으로 쓰고, 파일로 열면 표시하지 않는다. */
 const SITE_URL = 'gwansang-lab.github.io';
 
+/* ════════════════ 설정: MediaPipe Face Landmarker (브라우저 내 얼굴 478점 측정) ════════════════
+   · @mediapipe/tasks-vision (Apache-2.0) + face_landmarker.task(float16) 모델을 공개 CDN에서
+     브라우저가 직접 내려받아 ‘기기 안에서만’ 얼굴 좌표 478점을 계산한다.
+   · 사진은 어디에도 전송되지 않는다(전송 0바이트 · 서버 비용 0원). 내려받는 것은 라이브러리·모델뿐.
+   · 로딩 실패·오프라인·구형 기기·얼굴 미검출 시 기존 Canvas 보조 분석으로 조용히 폴백한다. */
+const MP_VERSION = '0.10.14';
+const MP_BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VERSION + '/vision_bundle.mjs';
+const MP_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VERSION + '/wasm';
+const MP_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const MP_LOAD_TIMEOUT_MS = 15000;   // 최초 로딩(모듈·wasm·모델) 최대 대기
+const MP_SCAN_WAIT_MS = 1600;       // 스캔 4초가 끝난 뒤 정밀 측정을 기다려 주는 여유(최대)
+const MP_DETECT_DELAY_MS = 480;     // 스캔 애니메이션 첫 프레임 이후에 검출 시작
+
 /* ════════════════ constants & data ════════════════ */
 const PHI = (1 + Math.sqrt(5)) / 2;
 const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -945,7 +1025,7 @@ const DURATION = REDUCED ? 1.8 : 4.0;          // seconds (3.5~4.5 요구)
 const STEP_BOUNDS = [0, 0.9, 1.9, 3.1, 4.0];
 const STEP_TEXT = [
   '얼굴 윤곽·대칭축 정렬',
-  '삼정(이마·코·턱) 1/5 비율 측정',
+  '478점 랜드마크로 삼정 비율 측정',
   '이목구비 황금비율(φ) 매칭',
   '관상 결과 생성 완료'
 ];
@@ -1245,7 +1325,10 @@ const segFills = $$('.segbar b');
 const spiralEl = $('#spiral');
 const spiralPhi = $('#spiralPhi');
 const scanAnno = $('#scanAnno');
+const scanStatus = $('#scanStatus');
+const lmOverlay = $('#lmOverlay');
 const pts = ['eyeL', 'eyeR', 'nose', 'mouth', 'chin'].map(id => $('#pt-' + id));
+const ptsDefaultT = pts.map(p => (p ? p.getAttribute('transform') : ''));
 const labelLefts = $$('#labLeft text');
 const labelRights = $$('#labRight text');
 const ruler = $('#ruler');
@@ -1260,6 +1343,8 @@ const tabs = $$('.tab');
 const choices = $$('.choice');
 const chooser = $('#chooser');
 const panels = { future: $('#panel-future'), persona: $('#panel-persona'), job: $('#panel-job') };
+const mcBadge = $('#mcBadge'), mcToggle = $('#mcToggle'), mcGrid = $('#mcGrid'), mcNotice = $('#mcNotice');
+const mcOverlay = $('#mcOverlay'), mcImg = $('#mcImg'), mcSvg = $('#mcSvg'), mcFoot = $('#mcFoot');
 
 /* ════════════════ state ════════════════ */
 let currentObjUrl = null;      // 메모리 ObjectURL (저장 X) — 크롭본 또는 샘플
@@ -1275,6 +1360,8 @@ let activeTab = null;
 let lastStep = -1;
 let toastTimer = 0;
 let isSampleMode = false;
+let pendingMeasure = null;      // 현재 스캔의 정밀 측정 작업 상태
+let scanSettling = false;       // 스캔 종료 후 측정 결과 대기 중복 방지
 const cropPtrs = new Map();    // 활성 포인터(터치/마우스) 추적
 let pinchState = null;
 
@@ -1301,6 +1388,9 @@ function clearPhotoMemory(){
   try { scanImg.removeAttribute('src'); } catch (_) {}
   try { thumbImg.removeAttribute('src'); } catch (_) {}
   try { cropImg.removeAttribute('src'); } catch (_) {}
+  try { if (mcImg) mcImg.removeAttribute('src'); } catch (_) {}
+  if (mcSvg) mcSvg.innerHTML = '';
+  if (lmOverlay) { lmOverlay.innerHTML = ''; lmOverlay.classList.remove('on'); }
   clearCanvasEl(analysisCanvas);
   clearCanvasEl(shareCanvas);
   clearCanvasEl(cropCanvas);
@@ -1327,6 +1417,8 @@ function showScreen(name){
 
 function resetToHome(){
   scanToken++;
+  if (pendingMeasure) { pendingMeasure.cancelled = true; pendingMeasure = null; }
+  scanSettling = false;
   clearPhotoMemory();
   currentResult = null; currentPersona = null; activeTab = null;
   try { fileInput.value = ''; } catch (_) {}
@@ -1346,6 +1438,7 @@ function resetResultUI(){
   shareTextOut.textContent = '';
   resName.textContent = '—';
   stSym.textContent = '—'; stSam.textContent = '—'; stGold.textContent = '—';
+  resetMeasureCard();
 }
 
 /* ════════════════ init: emblem, fx ════════════════ */
@@ -1386,6 +1479,9 @@ function resetFx(){
   scanline.setAttribute('opacity', 0);
   flash.setAttribute('opacity', 0);
   segFills.forEach(b => b.style.width = '0%');
+  if (lmOverlay) { lmOverlay.innerHTML = ''; lmOverlay.classList.remove('on'); }
+  pts.forEach((p, i) => { if (p) p.setAttribute('transform', ptsDefaultT[i]); });
+  if (scanStatus) { scanStatus.textContent = ''; scanStatus.className = 'scan-status'; }
 }
 
 /* ════════════════ sample face SVG (오리지널 일러스트 · 외부 이미지 0) ════════════════ */
@@ -1572,10 +1668,373 @@ function computeFeatures(img){
 function analyzeImage(img){
   const f = computeFeatures(img);
   return {
+    mode: 'canvas', reason: '',
     symPct: f.symPct, sam: f.samText, golden: f.golden,
     personaIdx: f.personaIdx, titleIdx: f.titleIdx, metrics: f.metrics
   };
 }
+
+/* ════════════════ v2 · MediaPipe Face Landmarker 478점 (브라우저 안 로컬 측정) ════════════════
+   라이브러리·모델만 공개 CDN에서 내려받고, 사진은 기기 밖으로 나가지 않는다.
+   실패(오프라인·구형 기기·얼굴 미검출)하면 기존 Canvas 보조 분석 결과로 자동 폴백한다. */
+let mpState = 'idle';          // idle | loading | ready | failed
+let mpPromise = null;
+let mpLandmarker = null;
+let mpDelegate = '';
+let mpForceCPU = false;
+
+function ensureLandmarker(){
+  if (mpLandmarker) return Promise.resolve(mpLandmarker);
+  if (mpPromise) return mpPromise;
+  mpState = 'loading';
+  mpPromise = new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (err, lm) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err) { mpState = 'failed'; mpPromise = null; reject(err); }
+      else { mpLandmarker = lm; mpState = 'ready'; resolve(lm); }
+    };
+    const timer = setTimeout(() => finish(new Error('mp-load-timeout')), MP_LOAD_TIMEOUT_MS);
+    (async () => {
+      try {
+        const mp = await import(MP_BUNDLE_URL);
+        const vision = await mp.FilesetResolver.forVisionTasks(MP_WASM_URL);
+        const common = {
+          runningMode: 'IMAGE', numFaces: 1,
+          minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minFaceTrackingConfidence: 0.45,
+          outputFaceBlendshapes: false, outputFacialTransformationMatrixes: false
+        };
+        const make = (delegate) => mp.FaceLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: MP_MODEL_URL, delegate }, ...common
+        });
+        let lm;
+        if (mpForceCPU) { mpDelegate = 'CPU'; lm = await make('CPU'); }
+        else {
+          try { mpDelegate = 'GPU'; lm = await make('GPU'); }
+          catch (_) { mpDelegate = 'CPU'; lm = await make('CPU'); }
+        }
+        if (settled) { mpLandmarker = lm; mpState = 'ready'; return; }   // 타임아웃 뒤 늦게 성공해도 재사용
+        finish(null, lm);
+      } catch (err) {
+        if (settled) return;
+        finish(err);
+      }
+    })();
+  });
+  return mpPromise;
+}
+
+async function detectFace(img){
+  const lm = await ensureLandmarker();
+  try { return lm.detect(img); }
+  catch (e) {
+    if (mpDelegate === 'GPU' && !mpForceCPU) {
+      /* GPU 델리게이트 런타임 실패 → CPU로 한 번 더 시도 */
+      mpForceCPU = true; mpLandmarker = null; mpPromise = null;
+      const lm2 = await ensureLandmarker();
+      return lm2.detect(img);
+    }
+    throw e;
+  }
+}
+
+function preloadMediaPipe(){
+  if (mpLandmarker || mpState === 'loading') return;
+  ensureLandmarker().catch(() => {});
+}
+
+/* ── 랜드마크 인덱스 (MediaPipe Face Mesh 468 + iris 10 = 478점) ── */
+const LM_LINES = [
+  ['lm-oval', [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10]],
+  ['lm-jaw', [234,93,132,58,172,136,150,149,176,148,152,377,400,378,379,365,397,288,361,323,454]],
+  ['lm-brow', [70,63,105,66,107]],
+  ['lm-brow', [336,296,334,293,300]],
+  ['lm-eyes', [33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,33]],
+  ['lm-eyes', [263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466,263]],
+  ['lm-nose', [168,6,197,195,5,4]],
+  ['lm-nose', [48,98,97,2,326,327,294,278]],
+  ['lm-lips', [61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146,61]],
+  ['lm-lips lm-lips-in', [78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95,78]]
+];
+const LM_ANCHORS = [10, 9, 4, 152, 33, 263, 61, 291];
+const SYM_PAIRS = [
+  [33,263],[133,362],[159,386],[145,374],[468,473],
+  [61,291],[78,308],[95,415],
+  [98,327],[48,278],[97,326],
+  [70,300],[63,293],[105,334],[66,296],[107,336],
+  [234,454],[116,345],[127,356],[172,397],[58,288],[132,361],[136,365],[150,379],[149,378],[176,400],[148,377]
+];
+
+/* 478점 정규화 좌표 → 관상 비율 벡터 (단위: 800×1000 크롭 기준 픽셀) */
+function computeFaceMetrics(lm, W, H){
+  W = W || 800; H = H || 1000;
+  const X = i => lm[i].x * W, Y = i => lm[i].y * H;
+  const d = (a, b) => Math.hypot(X(a) - X(b), Y(a) - Y(b));
+  const faceW = Math.max(1, d(234, 454));
+  const faceH = Math.max(1, Y(152) - Y(10));
+  const faceRatio = faceH / faceW;
+
+  /* 1) 삼정(三停) — 이마(10)~미간(9) / 미간(9)~코끝(4) / 코끝(4)~턱끝(152) */
+  const s1 = Math.max(1, Y(9) - Y(10)), s2 = Math.max(1, Y(4) - Y(9)), s3 = Math.max(1, Y(152) - Y(4));
+  const total = s1 + s2 + s3;
+  const thirds = [s1 / total * 100, s2 / total * 100, s3 / total * 100];
+
+  /* 2) 좌우 대칭도 — 27쌍 대칭 랜드마크의 좌우 오프셋·높이 차 (정중선 기준, 상·하위 12% 제거 평균) */
+  const cx = (X(10) + X(151) + X(9) + X(168) + X(4) + X(152)) / 6;
+  const devs = SYM_PAIRS.map(([a, b]) => {
+    const dxL = cx - X(a), dxR = X(b) - cx;
+    return (Math.abs(dxL - dxR) + Math.abs(Y(a) - Y(b))) / faceW;
+  }).sort((a, b) => a - b);
+  const trim = Math.floor(devs.length * 0.12);
+  const tr = devs.slice(trim, devs.length - trim);
+  const symDev = tr.reduce((a, b) => a + b, 0) / tr.length;
+  const symPct = Math.round(clamp(100 - (symDev - 0.015) * 550, 55, 99));
+
+  /* 3) 눈 — 간격(내안각 사이)·크기(눈 높이/눈 폭)·눈 폭/얼굴 폭(1/5 법칙) */
+  const eyeW = (d(33, 133) + d(362, 263)) / 2;
+  const eyeH = (d(159, 145) + d(386, 374)) / 2;
+  const eyeSpaceRatio = d(133, 362) / Math.max(1, eyeW);
+  const eyeOpenRatio = eyeH / Math.max(1, eyeW);
+  const eyeWidthRatio = eyeW / faceW;
+
+  /* 4) 코 — 길이(비근 168→코끝 4)·폭(콧망울 98↔327) */
+  const noseLenRatio = Math.max(1, Y(4) - Y(168)) / faceH;
+  const noseWidthRatio = d(98, 327) / faceW;
+
+  /* 5) 입 — 폭, 입꼬리 높이(입 중심 대비 상승/하강), 좌우 기울기 */
+  const mouthW = Math.max(1, d(61, 291));
+  const mouthRatio = mouthW / faceW;
+  const cornerTiltDeg = Math.atan2(Y(291) - Y(61), Math.abs(X(291) - X(61))) * 180 / Math.PI;
+  const seamY = (Y(13) + Y(14)) / 2, cornerY = (Y(61) + Y(291)) / 2;
+  const cornerLiftDeg = Math.atan2(seamY - cornerY, mouthW / 2) * 180 / Math.PI;
+  const mouthShape = cornerLiftDeg > 4 ? '상승' : cornerLiftDeg < -4 ? '하강' : '수평';
+
+  /* 6) 턱선 — 턱 각(172↔397) 폭 / 광대(234↔454) 폭 */
+  const jawRatio = d(172, 397) / faceW;
+
+  return {
+    n: lm.length, thirds, symDev, symPct,
+    faceRatio, eyeWidthRatio, eyeSpaceRatio, eyeOpenRatio,
+    noseLenRatio, noseWidthRatio, mouthRatio, cornerLiftDeg, cornerTiltDeg, mouthShape, jawRatio
+  };
+}
+
+/* 실제 측정 벡터 → 8종 페르소나 점수 (인물별 ‘얼굴형 특징’ 가중치와 내적) */
+const PERSONA_WEIGHTS = {
+  wayong:   { upper: 1.0, middle: 0.4, lower: -0.6, long: 0.3, jaw: -0.5, eyeOpen: 0.3, eyeSpace: -0.2, noseW: -0.3, noseL: 0.3, mouthLift: -0.2, mouthW: -0.2, tilt: 0.2, sym: 0.6 },
+  jaesang:  { upper: 0.8, middle: 0.5, lower: 0.2, long: -0.4, jaw: 0.6, noseW: 0.4, mouthW: 0.3, sym: 0.8 },
+  janggun:  { upper: 0.3, lower: 0.6, long: -0.3, jaw: 1.2, eyeOpen: 0.5, eyeSpace: 0.3, noseW: 0.5, mouthW: 0.5, sym: 0.3 },
+  hwagwon:  { jaw: -0.8, eyeOpen: -0.6, eyeWide: 0.3, noseW: -0.4, noseL: -0.4, mouthLift: 0.8, mouthW: 0.5, tilt: 0.4, sym: 0.5 },
+  hagja:    { upper: 1.1, long: 1.0, jaw: -0.6, eyeOpen: -0.5, eyeSpace: -0.4, noseL: 0.4, mouthLift: -0.3, mouthW: -0.5, sym: 0.3 },
+  geosang:  { lower: 0.8, long: -0.5, jaw: 0.5, eyeOpen: -0.2, noseW: 1.0, mouthLift: 0.1, mouthW: 0.8 },
+  uigwan:   { upper: -0.2, jaw: -0.4, eyeOpen: -0.3, noseW: -0.2, mouthLift: 1.0, mouthW: 0.3, tilt: -0.3, sym: 1.0 },
+  gaehyeok: { upper: 0.4, long: 0.6, jaw: -0.9, eyeOpen: 0.9, eyeWide: 0.5, noseL: 0.3, mouthLift: 0.2, mouthW: -0.3, tilt: 0.5, sym: -0.4 }
+};
+
+function faceVector(m){
+  return {
+    upper: (m.thirds[0] - 20.5) / 2.2,
+    middle: (m.thirds[1] - 33.2) / 2.6,
+    lower: (m.thirds[2] - 46.3) / 3.2,
+    long: (m.faceRatio - 1.225) / 0.022,
+    jaw: (m.jawRatio - 0.80) / 0.013,
+    eyeOpen: (m.eyeOpenRatio - 0.33) / 0.075,
+    eyeSpace: (m.eyeSpaceRatio - 1.33) / 0.07,
+    eyeWide: (m.eyeWidthRatio - 0.195) / 0.006,
+    noseW: (m.noseWidthRatio - 0.259) / 0.016,
+    noseL: (m.noseLenRatio - 0.233) / 0.021,
+    mouthLift: (m.cornerLiftDeg - 9) / 7.5,
+    mouthW: (m.mouthRatio - 0.431) / 0.066,
+    tilt: m.cornerTiltDeg / 2.5,
+    sym: (m.symPct - 82) / 12
+  };
+}
+
+function goldenFromMetrics(m){
+  const t = m.thirds;
+  const spread = Math.max(t[0], t[1], t[2]) - Math.min(t[0], t[1], t[2]);
+  const eThird = 1 - clamp(spread / 65, 0, 1);
+  const eEyeW = 1 - clamp(Math.abs(m.eyeWidthRatio - 0.20) / 0.05, 0, 1);
+  const eEyeSpace = 1 - clamp(Math.abs(m.eyeSpaceRatio - 1.15) / 0.40, 0, 1);
+  const eNose = 1 - clamp(Math.abs(m.noseWidthRatio - 0.24) / 0.07, 0, 1);
+  const eMouth = 1 - clamp(Math.abs(m.mouthRatio - 0.44) / 0.10, 0, 1);
+  const eSym = clamp((m.symPct - 60) / 40, 0, 1);
+  const g = 0.60 + 0.38 * (0.20 * eThird + 0.16 * eEyeW + 0.14 * eEyeSpace + 0.14 * eNose + 0.14 * eMouth + 0.22 * eSym);
+  return clamp(g, 0.60, 0.98);
+}
+
+function buildMpResult(m, lm){
+  const fv = faceVector(m);
+  const seedStr = ['mp', Math.round(m.thirds[0] * 10), Math.round(m.thirds[1] * 10), m.symPct,
+    Math.round(m.eyeSpaceRatio * 100), Math.round(m.eyeOpenRatio * 100), Math.round(m.noseWidthRatio * 100),
+    Math.round(m.noseLenRatio * 100), Math.round(m.mouthRatio * 100), Math.round(m.cornerLiftDeg * 10),
+    Math.round(m.jawRatio * 100), Math.round(m.faceRatio * 100)].join('|');
+  const rng = mulberry32(fnv1a(seedStr));
+  let best = 0, bestScore = -1e9;
+  PERSONAS.forEach((p, i) => {
+    const w = PERSONA_WEIGHTS[p.id] || {};
+    let sc = 0;
+    for (const k in w) sc += w[k] * (fv[k] || 0);
+    if (sc > bestScore) { bestScore = sc; best = i; }
+  });
+  const persona = PERSONAS[best];
+  const adj = [
+    fv.jaw * 3 + fv.upper * 2 + fv.eyeOpen,           // 추진력
+    fv.noseW * 3 + fv.lower * 2 + fv.mouthW * 1.5,    // 재물운
+    fv.upper * 2.5 + fv.eyeOpen * 1.5 + fv.noseL * 1.5, // 직관력
+    fv.mouthLift * 2.5 + fv.sym * 2 + fv.mouthW,      // 인복
+    fv.upper * 2 + fv.jaw * 2 + fv.sym * 2 + fv.eyeOpen // 리더십
+  ];
+  const metrics = persona.metrics.map((b, i) => clamp(Math.round(b + adj[i] + (rng() * 6 - 3)), 42, 98));
+  const titleIdx = rng() < 0.5 ? 1 : 0;
+  const thirdsPct = m.thirds.map(v => Math.round(v));
+  return {
+    mode: 'mp', reason: '',
+    symPct: m.symPct, sam: thirdsPct.join(' : '), golden: goldenFromMetrics(m),
+    personaIdx: best, titleIdx, metrics, m, lm
+  };
+}
+
+function overlayMarkup(lm, animated){
+  const x = i => (lm[i].x * 400).toFixed(1), y = i => (lm[i].y * 500).toFixed(1);
+  let out = '';
+  for (const [cls, ids] of LM_LINES) {
+    out += '<polyline class="lm-line ' + cls + '" points="' + ids.map(i => x(i) + ',' + y(i)).join(' ') + '"/>';
+  }
+  [468, 473].forEach(i => { out += '<circle class="lm-iris" cx="' + x(i) + '" cy="' + y(i) + '" r="3.6"/>'; });
+  const dots = [];
+  for (let i = 0; i < 468; i += 3) dots.push(i);
+  for (let i = 468; i < Math.min(lm.length, 478); i++) dots.push(i);
+  out += dots.map((i, k) => '<circle class="lm-dot" cx="' + x(i) + '" cy="' + y(i) + '" r="' + (i >= 468 ? 1.45 : 1.05) + '"' +
+    (animated ? ' style="animation-delay:-' + (((k * 37) % 190) / 100).toFixed(2) + 's"' : '') + '/>').join('');
+  LM_ANCHORS.forEach((i, k) => {
+    out += '<circle class="lm-anchor" cx="' + x(i) + '" cy="' + y(i) + '" r="2.3"' +
+      (animated ? ' style="animation-delay:-' + (((k * 23) % 160) / 100).toFixed(2) + 's"' : '') + '/>';
+  });
+  return out;
+}
+
+function applyScanOverlay(lm){
+  if (!lmOverlay) return;
+  lmOverlay.innerHTML = overlayMarkup(lm, true);
+  lmOverlay.classList.add('on');
+  const setPt = (el, i) => { if (el) el.setAttribute('transform', 'translate(' + (lm[i].x * 400).toFixed(1) + ' ' + (lm[i].y * 500).toFixed(1) + ')'); };
+  setPt(pts[0], 468); setPt(pts[1], 473); setPt(pts[2], 4); setPt(pts[3], 13); setPt(pts[4], 152);
+}
+
+function setScanStatus(kind){
+  if (!scanStatus) return;
+  scanStatus.className = 'scan-status';
+  if (kind === 'loading') scanStatus.textContent = '브라우저 안에서 얼굴 랜드마크(478점) 측정 중…';
+  else if (kind === 'ok') { scanStatus.classList.add('ok'); scanStatus.textContent = 'MediaPipe 478점 검출 완료 · 이목구비 비율 반영'; }
+  else if (kind === 'noface') scanStatus.textContent = '얼굴을 찾지 못해 보조 분석(Canvas)으로 진행해요';
+  else if (kind === 'fail') scanStatus.textContent = '모델을 불러오지 못해 보조 분석(Canvas)으로 진행해요';
+  else if (kind === 'wait') scanStatus.textContent = '478점 정밀 측정을 마무리하고 있어요…';
+  else scanStatus.textContent = '';
+}
+
+function startMeasure(img, token){
+  if (pendingMeasure) pendingMeasure.cancelled = true;
+  const job = { token, status: 'pending', metrics: null, lm: null, cancelled: false };
+  pendingMeasure = job;
+  setScanStatus('loading');
+  const run = async () => {
+    if (job.cancelled || token !== scanToken) return;
+    try {
+      const res = await detectFace(img);
+      if (job.cancelled || token !== scanToken) return;
+      const lm = res && res.faceLandmarks && res.faceLandmarks[0];
+      if (!lm || lm.length < 468) { job.status = 'noface'; setScanStatus('noface'); return; }
+      const m = computeFaceMetrics(lm, img.naturalWidth || 800, img.naturalHeight || 1000);
+      job.metrics = m; job.lm = lm; job.status = 'ok';
+      applyScanOverlay(lm);
+      setScanStatus('ok');
+    } catch (e) {
+      if (job.cancelled || token !== scanToken) return;
+      job.status = 'loadfail';
+      setScanStatus('fail');
+    }
+  };
+  setTimeout(run, MP_DETECT_DELAY_MS);
+}
+
+/* ── 결과 화면 · 정밀 측정 카드 ── */
+function mcCell(k, v, s){
+  return '<div class="mc-cell"><span class="mc-k">' + k + '</span><b class="mc-v">' + v + '</b><small class="mc-s">' + s + '</small></div>';
+}
+function resetMeasureCard(){
+  if (!mcGrid) return;
+  mcGrid.innerHTML = '';
+  mcBadge.textContent = '📐 정밀 얼굴 측정';
+  mcBadge.classList.remove('is-canvas');
+  mcToggle.hidden = true; mcToggle.setAttribute('aria-expanded', 'false'); mcToggle.textContent = '측정점 보기';
+  mcNotice.hidden = true; mcNotice.innerHTML = '';
+  mcOverlay.hidden = true; mcSvg.innerHTML = '';
+  try { mcImg.removeAttribute('src'); } catch (_) {}
+  mcFoot.textContent = '';
+}
+function renderMeasureCard(r){
+  if (!r) return;
+  mcOverlay.hidden = true;
+  mcToggle.setAttribute('aria-expanded', 'false');
+  mcToggle.textContent = '측정점 보기';
+  mcSvg.innerHTML = '';
+  try { mcImg.removeAttribute('src'); } catch (_) {}
+  if (r.mode === 'mp' && r.m){
+    const m = r.m;
+    mcBadge.textContent = '📐 MediaPipe 478점 정밀 측정 · 브라우저 내';
+    mcBadge.classList.remove('is-canvas');
+    mcToggle.hidden = false;
+    const lift = (m.cornerLiftDeg >= 0 ? '+' : '−') + Math.abs(m.cornerLiftDeg).toFixed(1) + '°';
+    const tilt = (m.cornerTiltDeg >= 0 ? '+' : '−') + Math.abs(m.cornerTiltDeg).toFixed(1) + '°';
+    mcGrid.innerHTML = [
+      mcCell('삼정(三停) 비율', m.thirds.map(v => Math.round(v)).join(' : '),
+        '상정 ' + Math.round(m.thirds[0]) + '% · 중정 ' + Math.round(m.thirds[1]) + '% · 하정 ' + Math.round(m.thirds[2]) + '%'),
+      mcCell('좌우 대칭도', m.symPct + '%', '눈·광대·입꼬리·턱 27쌍 대칭'),
+      mcCell('눈 간격 · 크기', m.eyeSpaceRatio.toFixed(2) + ' · ' + m.eyeOpenRatio.toFixed(2), '눈 간격/눈 폭 · 눈 높이/눈 폭'),
+      mcCell('코 길이 · 폭', m.noseLenRatio.toFixed(2) + ' · ' + m.noseWidthRatio.toFixed(2), '코 길이/얼굴 세로 · 코 폭/얼굴 가로'),
+      mcCell('입꼬리', m.mouthShape + ' ' + lift, '입 중심 대비 높이 · 좌우 기울기 ' + tilt),
+      mcCell('턱선 너비', m.jawRatio.toFixed(2), '턱선 폭/광대 폭 · 얼굴 세로/가로 ' + m.faceRatio.toFixed(2))
+    ].join('');
+    mcNotice.hidden = true; mcNotice.innerHTML = '';
+    mcFoot.textContent = '478개 랜드마크의 실제 좌표로 측정했어요 · 사진은 서버로 전송·저장되지 않아요';
+  } else {
+    const reason = r.reason || 'load';
+    mcBadge.textContent = '🧮 보조 분석(Canvas) · 랜드마크 미적용';
+    mcBadge.classList.add('is-canvas');
+    mcToggle.hidden = true;
+    mcGrid.innerHTML = [
+      mcCell('삼정 비율(명암)', r.sam, '상·중·하 명암 밸런스'),
+      mcCell('좌우 대칭도', r.symPct + '%', '픽셀 좌우 대칭 분포'),
+      mcCell('황금 근접도', fmt2(r.golden), '보조 분석 추정')
+    ].join('');
+    const msg = reason === 'noface'
+      ? '<b>얼굴이 정면으로 잘 보이게 다시 올려 주세요.</b> 정면 얼굴을 찾지 못해 지금은 보조 분석(Canvas) 결과예요.'
+      : '<b>정밀 얼굴 랜드마크 모델을 불러오지 못했어요.</b> 기존 보조 분석(Canvas)으로 결과를 냈어요. 사진은 어디에도 전송·저장되지 않았어요.';
+    mcNotice.innerHTML = msg + '<br><button class="mc-retry" id="mcRetry" type="button">사진 다시 올리기</button>';
+    mcNotice.hidden = false;
+    mcFoot.textContent = '모델 미로딩·얼굴 미검출 시 Canvas 보조 분석으로 자동 폴백합니다';
+    const rb = $('#mcRetry', mcNotice);
+    if (rb) rb.addEventListener('click', () => { resetToHome(); try { fileInput.click(); } catch (_) {} });
+  }
+}
+
+mcToggle.addEventListener('click', () => {
+  if (!mcOverlay.hidden) {
+    mcOverlay.hidden = true;
+    mcToggle.setAttribute('aria-expanded', 'false');
+    mcToggle.textContent = '측정점 보기';
+    return;
+  }
+  if (!currentResult || currentResult.mode !== 'mp' || !currentResult.lm || !currentObjUrl) return;
+  mcSvg.innerHTML = overlayMarkup(currentResult.lm, false);
+  try { mcImg.src = currentObjUrl; } catch (_) {}
+  mcOverlay.hidden = false;
+  mcToggle.setAttribute('aria-expanded', 'true');
+  mcToggle.textContent = '측정점 닫기';
+});
 
 /* ════════════════ 얼굴 영역 맞추기 (crop · 4:5) ════════════════ */
 function updateZoomUI(){
@@ -1620,6 +2079,7 @@ function cropRelPt(e){
 function openCrop(url){
   const token = ++scanToken;
   clearPhotoMemory();
+  preloadMediaPipe();               // 크롭하는 동안 478점 모델을 미리 내려받아 둔다
   currentSourceUrl = url;           // 메모리 ObjectURL · 저장 안 함
   isSampleMode = false;
   currentResult = null; currentPersona = null; activeTab = null;
@@ -1793,13 +2253,14 @@ function beginScan(url){
   scanImg.onload = () => {
     if (token !== scanToken) return;
     try {
-      currentResult = analyzeImage(scanImg);
+      currentResult = analyzeImage(scanImg);      // 기존 Canvas 보조 분석(폴백용 · 즉시)
       currentPersona = PERSONAS[currentResult.personaIdx];
     } catch (e) {
       toast('사진을 분석하지 못했어요. 다른 사진으로 다시 시도해 주세요.');
       clearPhotoMemory(); showScreen('home'); return;
     }
     showScreen('scan');
+    startMeasure(scanImg, token);                 // MediaPipe 478점 정밀 측정(비동기 · 기기 안에서만)
     startScanAnim();
   };
   scanImg.onerror = () => {
@@ -1892,6 +2353,38 @@ function startScanAnim(){
 
 function finishScan(){
   if (!currentResult || !currentPersona) return;
+  const token = scanToken;
+  const job = pendingMeasure;
+  if (job && job.token === token && job.status === 'pending') {
+    /* 스캔이 끝났는데 478점 측정이 아직이면 잠깐(최대 MP_SCAN_WAIT_MS) 기다렸다가 결과를 낸다. */
+    if (scanSettling) return;
+    scanSettling = true;
+    setScanStatus('wait');
+    const t0 = performance.now();
+    (function poll(){
+      if (token !== scanToken) { scanSettling = false; return; }
+      if (job.status === 'pending' && performance.now() - t0 < MP_SCAN_WAIT_MS) { setTimeout(poll, 70); return; }
+      scanSettling = false;
+      completeScan(token);
+    })();
+    return;
+  }
+  completeScan(token);
+}
+
+function completeScan(token){
+  if (token !== scanToken) return;
+  const job = pendingMeasure && pendingMeasure.token === token ? pendingMeasure : null;
+  if (job && job.status === 'ok' && job.metrics) {
+    /* 실제 478점 랜드마크 비율로 페르소나·5지표·황금 근접도를 다시 계산 */
+    currentResult = buildMpResult(job.metrics, job.lm);
+    currentPersona = PERSONAS[currentResult.personaIdx];
+  } else if (job) {
+    job.cancelled = true;            // 늦게 끝나는 측정이 스캔 화면을 건드리지 않게
+    currentResult.mode = 'canvas';
+    currentResult.reason = job.status === 'noface' ? 'noface' : 'load';
+    currentPersona = PERSONAS[currentResult.personaIdx];
+  }
   thumbImg.src = currentObjUrl;     // 같은 메모리 ObjectURL (저장 아님)
   renderResult();
   showScreen('result');
@@ -1904,6 +2397,7 @@ function renderResult(){
   stSym.textContent = r.symPct + '%';
   stSam.textContent = r.sam;
   stGold.textContent = fmt2(r.golden);
+  renderMeasureCard(r);
 
   /* ── 👑 미래 ── */
   const t = p.titles[r.titleIdx];
@@ -1959,7 +2453,9 @@ function renderResult(){
             <p class="bar-note">${METRIC_NOTES[i][v >= 82 ? 0 : 1]}</p>
           </div>`).join('')}
       </div>
-      <p class="job-note" style="margin-top:12px">※ 지표는 사진의 밝기·대칭·색감에서 계산한 데모 수치이며 심리 검사가 아니에요.</p>
+      <p class="job-note" style="margin-top:12px">${r.mode === 'mp'
+        ? '※ 지표는 MediaPipe 478점으로 잰 얼굴 비율(삼정·대칭·눈·코·입·턱)에서 계산한 데모 수치이며 심리 검사가 아니에요.'
+        : '※ 지표는 사진의 밝기·대칭·색감에서 계산한 데모 수치이며 심리 검사가 아니에요.'}</p>
     </section>`;
 
   /* ── 💼 직업 ── */
@@ -2738,6 +3234,34 @@ window.__gw = {
     crop: { ready: cropReady, zoom: cropZoom, tx: cropTx, ty: cropTy, baseW: cropBaseW, baseH: cropBaseH, sw: cropSW, sh: cropSH },
     cropCanvas: [cropCanvas.width, cropCanvas.height],
     persona: currentPersona ? currentPersona.name : null,
+    personaId: currentPersona ? currentPersona.id : null,
+    mode: currentResult ? currentResult.mode : null,
+    reason: currentResult ? (currentResult.reason || '') : '',
+    sam: currentResult ? currentResult.sam : null,
+    golden: currentResult ? +currentResult.golden.toFixed(3) : null,
+    metrics: currentResult ? currentResult.metrics.slice() : null,
+    scanStatus: scanStatus ? scanStatus.textContent : '',
+    mp: {
+      state: mpState, delegate: mpDelegate,
+      measure: pendingMeasure ? pendingMeasure.status : null,
+      overlayOn: !!(lmOverlay && lmOverlay.classList.contains('on')),
+      overlayDots: lmOverlay ? lmOverlay.querySelectorAll('.lm-dot').length : 0,
+      overlayLines: lmOverlay ? lmOverlay.querySelectorAll('.lm-line').length : 0
+    },
+    measure: currentResult && currentResult.m ? {
+      thirds: currentResult.m.thirds.map(v => +v.toFixed(1)), symPct: currentResult.m.symPct, symDev: +currentResult.m.symDev.toFixed(4),
+      eyeSpaceRatio: +currentResult.m.eyeSpaceRatio.toFixed(3), eyeOpenRatio: +currentResult.m.eyeOpenRatio.toFixed(3), eyeWidthRatio: +currentResult.m.eyeWidthRatio.toFixed(3),
+      noseLenRatio: +currentResult.m.noseLenRatio.toFixed(3), noseWidthRatio: +currentResult.m.noseWidthRatio.toFixed(3),
+      mouthRatio: +currentResult.m.mouthRatio.toFixed(3), cornerLiftDeg: +currentResult.m.cornerLiftDeg.toFixed(2), cornerTiltDeg: +currentResult.m.cornerTiltDeg.toFixed(2), mouthShape: currentResult.m.mouthShape,
+      jawRatio: +currentResult.m.jawRatio.toFixed(3), faceRatio: +currentResult.m.faceRatio.toFixed(3)
+    } : null,
+    measureCard: {
+      badge: mcBadge ? mcBadge.textContent : '',
+      cells: mcGrid ? Array.from(mcGrid.querySelectorAll('.mc-cell')).map(c => c.querySelector('.mc-k').textContent + '=' + c.querySelector('.mc-v').textContent) : [],
+      noticeShown: !!(mcNotice && !mcNotice.hidden), notice: mcNotice ? mcNotice.textContent : '',
+      toggleHidden: mcToggle ? mcToggle.hidden : true,
+      overlayOpen: !!(mcOverlay && !mcOverlay.hidden), overlayDots: mcSvg ? mcSvg.querySelectorAll('.lm-dot').length : 0
+    },
     activeTab,
     criteriaOpen: isCriteriaOpen(),
     analysisCanvas: [analysisCanvas.width, analysisCanvas.height],
