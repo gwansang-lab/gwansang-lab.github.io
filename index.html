@@ -139,6 +139,20 @@ button{font-family:inherit;}
 .shared-badge b{font-weight:800;font-size:12.5px;color:var(--gold-3);letter-spacing:-.01em;}
 .shared-badge small{font-size:11px;color:var(--ink-3);font-weight:600;word-break:keep-all;}
 .shared-cta{min-height:50px;font-size:15.5px;border-radius:14px;}
+/* 수묵·골드 초상 스케치 — 공유받은 화면에서 사진 자리(φ 문양)를 대신하는 초상 카드 */
+.sketch-plate{position:relative;flex:0 0 auto;width:clamp(106px,29vw,124px);aspect-ratio:4/5;margin:0;border-radius:14px;overflow:hidden;border:1px solid rgba(232,200,122,.55);background:#0b0a08;box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 3px rgba(232,200,122,.055);}
+.sketch-plate .sketch-art{position:absolute;inset:0;}
+.sketch-plate svg{width:100%;height:100%;display:block;}
+#scr-result.is-shared .thumb{display:none!important;}
+/* 선택형 별명 입력칸 — 결과 링크 공유 바로 위 */
+.nick-row{display:flex;align-items:center;gap:8px;}
+.nick-input{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--gold-line-2);background:rgba(212,175,99,.055);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;letter-spacing:-.01em;outline:none;-webkit-appearance:none;appearance:none;}
+.nick-input::placeholder{color:var(--ink-3);font-weight:500;opacity:.95;}
+.nick-input:focus{border-color:rgba(232,200,122,.78);background:rgba(212,175,99,.1);box-shadow:0 0 0 3px rgba(212,175,99,.13);}
+/* 정밀 측정 카드 — 초상 스케치 미리보기 */
+.mc-toggles{display:flex;gap:6px;flex:0 0 auto;}
+.mc-sketch-stage{width:min(100%,200px);margin:0 auto;aspect-ratio:4/5;border-radius:14px;overflow:hidden;border:1px solid var(--gold-line-2);background:#0b0a08;box-shadow:0 12px 30px rgba(0,0,0,.5);}
+.mc-sketch-stage svg{width:100%;height:100%;display:block;}
 .thumb{position:relative;}
 .thumb-emblem{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(100% 100% at 50% 30%,rgba(212,175,99,.22),rgba(20,17,11,.9));}
 .thumb-emblem svg{width:100%;height:100%;display:block;}
@@ -834,10 +848,13 @@ body.sheet-open{overflow:hidden;}
   <section class="screen" id="scr-result" aria-label="관상 결과">
     <header class="res-head">
       <div class="shared-top shared-only" id="sharedTop" hidden>
-        <p class="shared-badge"><b>🔗 친구가 공유한 관상 결과</b><small>🔒 사진은 보안상 포함되지 않았어요</small></p>
+        <p class="shared-badge"><b id="sharedBadgeTitle">🔗 친구가 공유한 관상 결과</b><small>🔒 사진은 보안상 포함되지 않았어요</small></p>
         <button class="btn gold shared-cta" id="btnSharedCta" type="button">나도 내 얼굴로 무료 관상 보기 →</button>
       </div>
       <div class="res-id">
+        <figure class="sketch-plate shared-only" id="sketchPlate" hidden aria-label="측정된 비율로 그린 수묵·골드 초상화">
+          <div class="sketch-art" id="sketchArtShared" aria-hidden="true"></div>
+        </figure>
         <div class="thumb" id="thumbBox">
           <img id="thumbImg" alt="">
           <span class="thumb-emblem" id="thumbEmblem" aria-hidden="true" hidden>
@@ -897,7 +914,10 @@ body.sheet-open{overflow:hidden;}
       <section class="measure-card" id="measureCard" aria-label="정밀 얼굴 측정값">
         <div class="mc-head">
           <span class="mc-badge" id="mcBadge">📐 정밀 얼굴 측정</span>
-          <button class="mc-toggle" id="mcToggle" type="button" aria-expanded="false" aria-controls="mcOverlay" hidden>측정점 보기</button>
+          <div class="mc-toggles">
+            <button class="mc-toggle" id="mcToggle" type="button" aria-expanded="false" aria-controls="mcOverlay" hidden>측정점 보기</button>
+            <button class="mc-toggle" id="mcSketchToggle" type="button" aria-expanded="false" aria-controls="mcSketch" hidden>초상 스케치</button>
+          </div>
         </div>
         <div class="mc-grid" id="mcGrid"></div>
         <div class="mc-notice" id="mcNotice" hidden></div>
@@ -908,6 +928,10 @@ body.sheet-open{overflow:hidden;}
           </div>
           <p class="mc-overlay-cap">실제 검출된 478개 랜드마크의 좌표를 그대로 표시 · 사진은 기기 밖으로 나가지 않아요</p>
         </div>
+        <div class="mc-overlay" id="mcSketch" hidden>
+          <div class="mc-sketch-stage" id="sketchArtOwner"></div>
+          <p class="mc-overlay-cap">측정된 비율로 다시 그린 수묵·골드 초상 · 사진이 아니라 숫자로 그린 그림이에요</p>
+        </div>
         <p class="mc-foot" id="mcFoot"></p>
       </section>
 
@@ -917,6 +941,9 @@ body.sheet-open{overflow:hidden;}
     </div>
 
     <div class="res-actions">
+      <div class="nick-row owner-only" id="nickRow">
+        <input class="nick-input" id="nickInput" type="text" maxlength="12" placeholder="별명 (선택, 예: 승규 · 최대 12자)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="별명 (선택, 최대 12자)">
+      </div>
       <button class="btn gold btn-share-link owner-only" id="btnShareLink" type="button" data-share="link" disabled>
         <span class="btn-em" aria-hidden="true">🔗</span>
         결과 링크 공유 <small>1탭으로 내 결과 바로 보내기</small>
@@ -1415,6 +1442,8 @@ const btnShareCard = $('#btnShareCard');   // 🖼️ 결과 카드 공유 (보�
 const btnShareImg = $('#btnShareImg');     // 📥 결과 카드 이미지 저장 (QR 카드 PNG)
 const shareHint = $('#shareHint');
 const sharedTop = $('#sharedTop'), btnSharedCta = $('#btnSharedCta'), btnSharedCtaBottom = $('#btnSharedCtaBottom');
+const sharedBadgeTitle = $('#sharedBadgeTitle'), sketchPlate = $('#sketchPlate'), sketchArtShared = $('#sketchArtShared');
+const nickInput = $('#nickInput');
 const thumbEmblem = $('#thumbEmblem'), resKicker = $('#resKicker');
 const shareFallback = $('#shareFallback');
 const shareTextOut = $('#shareTextOut');
@@ -1452,6 +1481,7 @@ const chooser = $('#chooser');
 const panels = { future: $('#panel-future'), persona: $('#panel-persona'), job: $('#panel-job') };
 const mcBadge = $('#mcBadge'), mcToggle = $('#mcToggle'), mcGrid = $('#mcGrid'), mcNotice = $('#mcNotice');
 const mcOverlay = $('#mcOverlay'), mcImg = $('#mcImg'), mcSvg = $('#mcSvg'), mcFoot = $('#mcFoot');
+const mcSketchToggle = $('#mcSketchToggle'), mcSketch = $('#mcSketch'), sketchArtOwner = $('#sketchArtOwner');
 
 /* ════════════════ state ════════════════ */
 let currentObjUrl = null;      // 메모리 ObjectURL (저장 X) — 크롭본 또는 샘플
@@ -1465,6 +1495,7 @@ let currentResult = null;      // 분석 숫자·인덱스만 (사진 픽셀 아
 let currentPersona = null;
 let activeTab = null;
 let sharedView = false;        // #r=… 공유받은 결과 화면인지 (사진 없음)
+let ownerNick = '';            // 소유자 결과 화면의 선택 별명(빈칸이면 '') — 링크·문구에만 쓰고 어디에도 전송·저장하지 않는다
 let lastStep = -1;
 let toastTimer = 0;
 let isSampleMode = false;
@@ -1554,6 +1585,9 @@ function resetResultUI(){
   hideShareHint();
   resName.textContent = '—';
   stSym.textContent = '—'; stSam.textContent = '—'; stGold.textContent = '—';
+  ownerNick = '';
+  if (nickInput) nickInput.value = '';
+  if (sketchArtShared) sketchArtShared.innerHTML = '';
   resetMeasureCard();
 }
 
@@ -2088,6 +2122,9 @@ function resetMeasureCard(){
   mcBadge.textContent = '📐 정밀 얼굴 측정';
   mcBadge.classList.remove('is-canvas');
   mcToggle.hidden = true; mcToggle.setAttribute('aria-expanded', 'false'); mcToggle.textContent = '측정점 보기';
+  if (mcSketchToggle) { mcSketchToggle.hidden = true; mcSketchToggle.setAttribute('aria-expanded', 'false'); mcSketchToggle.textContent = '초상 스케치'; }
+  if (mcSketch) mcSketch.hidden = true;
+  if (sketchArtOwner) sketchArtOwner.innerHTML = '';
   mcNotice.hidden = true; mcNotice.innerHTML = '';
   mcOverlay.hidden = true; mcSvg.innerHTML = '';
   try { mcImg.removeAttribute('src'); } catch (_) {}
@@ -2100,11 +2137,15 @@ function renderMeasureCard(r){
   mcToggle.textContent = '측정점 보기';
   mcSvg.innerHTML = '';
   try { mcImg.removeAttribute('src'); } catch (_) {}
+  if (mcSketch) mcSketch.hidden = true;
+  if (sketchArtOwner) sketchArtOwner.innerHTML = '';
+  if (mcSketchToggle) { mcSketchToggle.setAttribute('aria-expanded', 'false'); mcSketchToggle.textContent = '초상 스케치'; }
   if (r.mode === 'mp' && r.m){
     const m = r.m;
     mcBadge.textContent = '📐 MediaPipe 478점 정밀 측정 · 브라우저 내';
     mcBadge.classList.remove('is-canvas');
     mcToggle.hidden = !(r.lm && currentObjUrl);   // 공유받은 결과에는 사진이 없어 측정점 오버레이를 숨긴다
+    if (mcSketchToggle) mcSketchToggle.hidden = false;   // 초상 스케치는 숫자만으로 그리므로 어디서든 볼 수 있다
     const lift = (m.cornerLiftDeg >= 0 ? '+' : '−') + Math.abs(m.cornerLiftDeg).toFixed(1) + '°';
     const tilt = (m.cornerTiltDeg >= 0 ? '+' : '−') + Math.abs(m.cornerTiltDeg).toFixed(1) + '°';
     mcGrid.innerHTML = [
@@ -2152,6 +2193,21 @@ mcToggle.addEventListener('click', () => {
   mcOverlay.hidden = false;
   mcToggle.setAttribute('aria-expanded', 'true');
   mcToggle.textContent = '측정점 닫기';
+});
+
+/* 초상 스케치 미리보기 토글 (소유자·공유 화면 모두) — 측정 비율만으로 그린 SVG */
+if (mcSketchToggle) mcSketchToggle.addEventListener('click', () => {
+  if (!currentResult || currentResult.mode !== 'mp' || !currentResult.m) return;
+  if (mcSketch && !mcSketch.hidden) {
+    mcSketch.hidden = true;
+    mcSketchToggle.setAttribute('aria-expanded', 'false');
+    mcSketchToggle.textContent = '초상 스케치';
+    return;
+  }
+  if (sketchArtOwner && !sketchArtOwner.querySelector('svg')) sketchArtOwner.innerHTML = faceSketchSVG(currentResult);
+  if (mcSketch) mcSketch.hidden = false;
+  mcSketchToggle.setAttribute('aria-expanded', 'true');
+  mcSketchToggle.textContent = '초상 스케치 닫기';
 });
 
 /* ════════════════ 얼굴 영역 맞추기 (crop · 4:5) ════════════════ */
@@ -2703,12 +2759,38 @@ function shareSummary(){
    결과 재현에 필요한 숫자만(유형 인덱스 · 제목 인덱스 · 대칭 % · 삼정 · 황금 근접도 · 5지표 ·
    MediaPipe 정밀 측정 비율 6종/입꼬리)을 비트 단위로 묶어 URL-safe Base64로 담는다.
    → 얼굴 사진·원본 이미지·ObjectURL·data:image 는 링크에 절대 들어가지 않는다.
-   → 링크 길이: MediaPipe 결과 약 59자(https://gwansang-lab.github.io/#r=<27자>), 보조 분석 약 44자.
-   형식(버전 1): ver4 | mode1 | reason1 | persona3 | title1 | symPct7 | golden6 | metrics30
+   → 버전 2(현재): 버전 1과 같은 본문 뒤에 '별명 있음' 1비트 + (있으면) UTF-8 별명 바이트(최대 12자).
+      · 별명이 비면 1비트 0 패딩뿐 → 버전 1과 같은 20바이트(MediaPipe) / 9바이트(Canvas), 코드 27자 그대로.
+      · 별명이 있으면 그 UTF-8 바이트만큼만 늘어난다 (한글 2자 → 26바이트 → 코드 35자, URL 67자).
+   → 버전 1 링크(#r=GWqzvQ7NsVRrCHCIGQbA2wWFEeg …)도 그대로 복원한다(하위호환).
+   형식(버전 2): ver4 | mode1 | reason1 | persona3 | title1 | symPct7 | golden6 | metrics30
                 [mp]  thirds 7×3 | eyeSpace10 | eyeOpen10 | noseLen10 | noseWidth10 | shape2 | lift(1+10) | tilt(1+10) | jaw10 | face10
-                [cv]  sam2 7 | sam3 7 */
-const SHARE_LINK_VERSION = 1;
+                [cv]  sam2 7 | sam3 7
+                hasNick1 | pad(mp 1비트 · cv 4비트, 바이트 경계까지 0) | nick UTF-8 bytes (0..48) */
+const SHARE_LINK_VERSION = 2;
+const SHARE_LINK_V1 = 1;
 const SHARE_MOUTH_SHAPES = ['상승', '수평', '하강'];
+const SHARE_NICK_MAX_CHARS = 12;
+const SHARE_NICK_MAX_BYTES = 48;
+/* 별명 정규화 — 제어문자 제거 · 공백 정리 · 12자(코드포인트) 제한.
+   별명은 항상 textContent로만 출력한다(innerHTML·SVG에 넣지 않음 → XSS 불가). */
+function normNick(v){
+  let s = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cp = Array.from(s);
+  if (cp.length > SHARE_NICK_MAX_CHARS) s = cp.slice(0, SHARE_NICK_MAX_CHARS).join('').trim();
+  return s;
+}
+function nickUtf8(s){
+  try { return Array.from(new TextEncoder().encode(s)); } catch (_) { return null; }
+}
+function nickFromUtf8(bytes){
+  try {
+    const s = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes));
+    if (!s || s.length > 48) return null;
+    if (normNick(s) !== s) return null;      // 정규화 형태(앞뒤 공백·제어문자 없음)만 통과
+    return s;
+  } catch (_) { return null; }
+}
 function gwB64UrlEncode(bytes){
   let bin = '';
   bytes.forEach(b => { bin += String.fromCharCode(b); });
@@ -2747,12 +2829,16 @@ function gwBitReader(bytes){
 }
 /* 표시 문자열 그대로(소수 2자리 → 정수 100배)를 저장해 받은 화면의 수치가 100% 같게 한다 */
 function gwRatio2(num){ return clamp(Math.round(Number(Number(num).toFixed(2)) * 100), 0, 1023); }
-function resultToShareCode(r){
+function resultToShareCode(r, nickArg){
   if (!r) return '';
   const p = r.personaIdx;
   if (!(p >= 0 && p < PERSONAS.length)) return '';
   const isMp = r.mode === 'mp' && r.m && r.m.thirds && r.m.thirds.length === 3;
   if (!isMp && !r.sam) return '';
+  /* 버전 2 — 선택 별명: 비면 0바이트(1비트뿐), 있으면 UTF-8 바이트만 붙인다 */
+  const nick = normNick(nickArg !== undefined ? nickArg : r.nick);
+  const nb = nick ? nickUtf8(nick) : [];
+  if (nick && (!nb || !nb.length || nb.length > SHARE_NICK_MAX_BYTES)) return '';
   const w = gwBitWriter();
   w.put(SHARE_LINK_VERSION & 15, 4);
   w.put(isMp ? 1 : 0, 1);
@@ -2786,6 +2872,15 @@ function resultToShareCode(r){
     const s3 = clamp(Math.round(Number(fmt2(parts[2] || 1)) * 100), 55, 145) - 55;
     w.put(s2, 7); w.put(s3, 7);
   }
+  /* 버전 2 선택 별명 — '별명 있음' 1비트 뒤, 바이트 경계까지 0 패딩 후 UTF-8 바이트 */
+  if (nick) {
+    w.put(1, 1);
+    const padBits = 8 - ((isMp ? 159 : 68) % 8) ;       // mp 1비트 · cv 4비트
+    for (let i = 0; i < padBits % 8; i++) w.put(0, 1);
+    nb.forEach(b => w.put(b, 8));
+  } else {
+    w.put(0, 1);                                        // 남는 비트는 gwBitWriter.bytes()가 0으로 패딩
+  }
   return gwB64UrlEncode(w.bytes());
 }
 function shareCodeToResult(code){
@@ -2793,16 +2888,20 @@ function shareCodeToResult(code){
     if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{8,200}$/.test(code)) return null;
     const bytes = gwB64UrlDecode(code);
     const rd = gwBitReader(bytes);
-    if (rd.get(4) !== SHARE_LINK_VERSION) return null;
+    const ver = rd.get(4);
+    if (ver !== SHARE_LINK_V1 && ver !== SHARE_LINK_VERSION) return null;
     const isMp = rd.get(1) === 1;
     const reasonBit = rd.get(1);
-    if (bytes.length !== (isMp ? 20 : 9)) return null;      // 손상·잘림 거부
+    const baseBytes = isMp ? 20 : 9;
+    if (bytes.length < baseBytes) return null;           // 잘림 거부
+    if (ver === SHARE_LINK_V1 && bytes.length !== baseBytes) return null;
     const personaIdx = rd.get(3); if (personaIdx >= PERSONAS.length) return null;
     const titleIdx = rd.get(1);
     const symPct = rd.get(7); if (symPct < 40 || symPct > 100) return null;
     const golden = (rd.get(6) + 60) / 100;
     const metrics = [];
     for (let i = 0; i < 5; i++) { const v = rd.get(6) + 42; if (v > 98) return null; metrics.push(v); }
+    let mp = null, samOut = '';
     if (isMp) {
       const th = [rd.get(7), rd.get(7), rd.get(7)];
       if (th.some(v => v > 100)) return null;
@@ -2811,27 +2910,392 @@ function shareCodeToResult(code){
       const lift = (rd.get(1) ? -1 : 1) * (rd.get(10) / 10);
       const tilt = (rd.get(1) ? -1 : 1) * (rd.get(10) / 10);
       const jaw = rd.get(10) / 100, face = rd.get(10) / 100;
-      if (rd.left() !== 2 || rd.get(2) !== 0) return null;   // 남는 비트는 0 패딩만
-      return {
-        mode: 'mp', reason: '', symPct, sam: th.join(' : '), golden,
-        personaIdx, titleIdx, metrics,
-        m: { thirds: th, symPct, eyeSpaceRatio: eSpace, eyeOpenRatio: eOpen, noseLenRatio: nLen, noseWidthRatio: nWid,
-             mouthShape: SHARE_MOUTH_SHAPES[shp], cornerLiftDeg: lift, cornerTiltDeg: tilt, jawRatio: jaw, faceRatio: face }
-      };
+      mp = { thirds: th, symPct, eyeSpaceRatio: eSpace, eyeOpenRatio: eOpen, noseLenRatio: nLen, noseWidthRatio: nWid,
+             mouthShape: SHARE_MOUTH_SHAPES[shp], cornerLiftDeg: lift, cornerTiltDeg: tilt, jawRatio: jaw, faceRatio: face };
+      samOut = th.join(' : ');
+    } else {
+      const s2 = rd.get(7) + 55, s3 = rd.get(7) + 55;
+      if (s2 > 145 || s3 > 145) return null;
+      samOut = '1 : ' + (s2 / 100).toFixed(2) + ' : ' + (s3 / 100).toFixed(2);
     }
-    const s2 = rd.get(7) + 55, s3 = rd.get(7) + 55;
-    if (s2 > 145 || s3 > 145) return null;
-    if (rd.left() !== 5 || rd.get(5) !== 0) return null;
-    return {
-      mode: 'canvas', reason: reasonBit ? 'noface' : 'load', symPct,
-      sam: '1 : ' + (s2 / 100).toFixed(2) + ' : ' + (s3 / 100).toFixed(2), golden,
-      personaIdx, titleIdx, metrics
-    };
+    /* ── 버전 1: 남는 비트는 0 패딩(2비트/5비트)뿐, 길이 고정 ── */
+    /* ── 버전 2: hasNick 1비트 + 패딩(mp 1 · cv 4) + (있으면) UTF-8 별명 바이트 ── */
+    let nick = '';
+    if (ver === SHARE_LINK_V1) {
+      const pad = isMp ? 2 : 5;
+      if (rd.left() !== pad || rd.get(pad) !== 0) return null;
+    } else {
+      const hasNick = rd.get(1) === 1;
+      const padBits = isMp ? 1 : 4;
+      if (rd.get(padBits) !== 0) return null;
+      if (!hasNick) {
+        const rest = rd.left();
+        if (bytes.length !== baseBytes || rest > 7 || (rest > 0 && rd.get(rest) !== 0)) return null;
+      } else {
+        if (bytes.length <= baseBytes || bytes.length - baseBytes > SHARE_NICK_MAX_BYTES) return null;
+        if (rd.left() % 8 !== 0) return null;
+        const nb = [];
+        while (rd.left() > 0) nb.push(rd.get(8));
+        nick = nickFromUtf8(nb);
+        if (!nick) return null;
+      }
+    }
+    const out = { mode: isMp ? 'mp' : 'canvas', reason: isMp ? '' : (reasonBit ? 'noface' : 'load'),
+                  symPct, sam: samOut, golden, personaIdx, titleIdx, metrics, nick };
+    if (isMp) out.m = mp;
+    return out;
   } catch (_) { return null; }
 }
-function buildShareCode(){ return currentResult ? resultToShareCode(currentResult) : ''; }
+function buildShareCode(){ return currentResult ? resultToShareCode(currentResult, sharedView ? (currentResult.nick || '') : ownerNick) : ''; }
+
+/* ════════════════ 조선풍 수묵·골드 초상 스케치 (SVG · 서버 0원 · 사진 0바이트) ════════════════
+   공유받은 화면에서 사진 자리를 대신하는 초상: 측정된 비율(삼정·대칭·눈 간격/크기·코 길이/폭·입꼬리·턱선·얼굴 세로/가로)만으로
+   path 좌표를 다시 계산해 다크 옵시디언 바탕에 황금빛(#E8C87A) 붓선으로 그린다. 사진 픽셀·외부 요청·서버는 0.
+   사진이 아닌 숫자로 그리는 그림이므로 공유 링크(#r=…)에는 여전히 숫자·별명만 들어간다. */
+const SK_PERSONA = {
+  wayong:   { browArch: 0.62, browTilt: 0.10,  browThick: 2.2,  browLen: 1.38, aura: 0.96 },
+  jaesang:  { browArch: 0.34, browTilt: 0.02,  browThick: 3.2,  browLen: 1.28, aura: 1.00 },
+  janggun:  { browArch: 0.26, browTilt: 0.38,  browThick: 3.7,  browLen: 1.40, aura: 1.06 },
+  hwagwon:  { browArch: 0.88, browTilt: 0.10,  browThick: 1.45, browLen: 1.46, aura: 0.90 },
+  hagja:    { browArch: 0.52, browTilt: 0.14,  browThick: 1.9,  browLen: 1.52, aura: 0.94 },
+  geosang:  { browArch: 0.22, browTilt: -0.08, browThick: 3.3,  browLen: 1.24, aura: 1.08 },
+  uigwan:   { browArch: 0.72, browTilt: 0.06,  browThick: 1.6,  browLen: 1.46, aura: 0.92 },
+  gaehyeok: { browArch: 0.12, browTilt: 0.28,  browThick: 2.4,  browLen: 1.42, aura: 1.02 }
+};
+let sketchSeq = 0;
+function skNum(v, fb){ const n = Number(v); return (v !== null && v !== undefined && v !== '' && isFinite(n)) ? n : fb; }
+function skF(x){ return Math.round(x * 10) / 10; }
+function skPt(x, y){ return skF(x) + ' ' + skF(y); }
+function skC(c1, c2, p){ return 'C' + skPt(c1[0], c1[1]) + ' ' + skPt(c2[0], c2[1]) + ' ' + skPt(p[0], p[1]); }
+
+/* 공통 바탕: 옵시디언 그라데이션 · 광배( halo ) · 미세한 수묵 번짐 · 광배 원 */
+function sketchShellBegin(id, hx, hy, haloR){
+  return `
+<defs>
+  <linearGradient id="${id}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1610"/><stop offset=".46" stop-color="#110e0a"/><stop offset="1" stop-color="#060504"/></linearGradient>
+  <radialGradient id="${id}halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e8c87a" stop-opacity=".24"/><stop offset=".52" stop-color="#e8c87a" stop-opacity=".075"/><stop offset="1" stop-color="#e8c87a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="${id}line" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9edc8"/><stop offset=".46" stop-color="#e8c87a"/><stop offset="1" stop-color="#b58c45"/></linearGradient>
+  <radialGradient id="${id}iris" cx=".42" cy=".36" r=".72"><stop offset="0" stop-color="#f7e8ba"/><stop offset=".58" stop-color="#cda456"/><stop offset="1" stop-color="#6b5122"/></radialGradient>
+  <linearGradient id="${id}lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efd596" stop-opacity=".44"/><stop offset="1" stop-color="#efd596" stop-opacity=".06"/></linearGradient>
+  <linearGradient id="${id}robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241d14"/><stop offset=".45" stop-color="#120f0b"/><stop offset="1" stop-color="#070605"/></linearGradient>
+  <linearGradient id="${id}face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c87a" stop-opacity=".15"/><stop offset=".55" stop-color="#e8c87a" stop-opacity=".075"/><stop offset="1" stop-color="#e8c87a" stop-opacity=".03"/></linearGradient>
+  <radialGradient id="${id}cheek" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f5e3b0" stop-opacity=".17"/><stop offset="1" stop-color="#f5e3b0" stop-opacity="0"/></radialGradient>
+  <filter id="${id}wash" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="${id}grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 .93  0 0 0 0 .82  0 0 0 0 .52  0 0 0 1.7 -.42"/>
+  </filter>
+</defs>
+<rect width="240" height="300" fill="url(#${id}bg)"/>
+<circle cx="${hx}" cy="${hy}" r="136" fill="url(#${id}halo)"/>
+<ellipse cx="20" cy="252" rx="44" ry="30" fill="#e8c87a" opacity=".055" filter="url(#${id}wash)"/>
+<ellipse cx="226" cy="66" rx="30" ry="46" fill="#e8c87a" opacity=".045" filter="url(#${id}wash)"/>
+<g fill="none" stroke="#e8c87a" opacity=".30">
+  <circle cx="${hx}" cy="${hy}" r="${skF(haloR)}" stroke-width=".8"/>
+  <circle cx="${hx}" cy="${hy}" r="${skF(haloR - 6.5)}" stroke-width=".7" stroke-dasharray="1.5 4"/>
+</g>`;
+}
+/* 공통 마감: 황금나선 · φ · 相 낙관 · 액자 테두리 · 종이 그레인 */
+function sketchShellEnd(id){
+  const sp = spiralPath(30, 31, 1.7, 16, Math.PI * 0.18);
+  return `
+<path d="${sp}" fill="none" stroke="#e8c87a" stroke-width=".8" opacity=".33" stroke-linecap="round"/>
+<text x="213" y="37" text-anchor="middle" font-family="'Bodoni Moda',Georgia,'Times New Roman',serif" font-style="italic" font-size="20" fill="#e8c87a" opacity=".62">φ</text>
+<g opacity=".85"><rect x="14" y="271" width="19" height="19" rx="2.6" fill="none" stroke="#e8c87a" stroke-width="1" opacity=".62"/><text x="23.5" y="285" text-anchor="middle" font-family="'Hahmlet','Noto Serif KR',serif" font-weight="700" font-size="11" fill="#e8c87a" opacity=".82">相</text></g>
+<rect x="4.5" y="4.5" width="231" height="291" rx="9" fill="none" stroke="#e8c87a" stroke-opacity=".30" stroke-width=".8"/>
+<g fill="none" stroke="#e8c87a" stroke-width="1.1" stroke-linecap="square" opacity=".62">
+  <path d="M4.5 16 V4.5 H16"/><path d="M224 4.5 H235.5 V16"/><path d="M235.5 284 V295.5 H224"/><path d="M16 295.5 H4.5 V284"/>
+</g>
+<rect width="240" height="300" filter="url(#${id}grain)" opacity=".07"/>`;
+}
+
+/* 측정 비율 → 초상 (MediaPipe 모드) */
+function faceSketchSVG(res){
+  const m = res && res.mode === 'mp' ? res.m : null;
+  if (!m) return sketchFallbackSVG();
+  const id = 'sk' + (++sketchSeq);
+  const pid = res.personaId || (PERSONAS[res.personaIdx] || {}).id || 'wayong';
+  const p = SK_PERSONA[pid] || SK_PERSONA.wayong;
+  const cx = 120, a = 43, W = a * 2;
+
+  /* ── 입력값 정규화 ── */
+  const faceRatio = clamp(skNum(m.faceRatio, 1.22), 0.95, 1.7);
+  const jawRatio  = clamp(skNum(m.jawRatio, 0.80), 0.45, 1.0);
+  /* 삼정(三停) — 공유 링크(#r=…)에는 정수 퍼센트로 들어가므로 소유자 미리보기·공유 화면이 같은 그림이 되도록 정수로 맞춘 뒤
+     기준 [20.5, 33.5, 46]에서 1.55배 증폭 후 합 100으로 정규화 */
+  const thRaw = (Array.isArray(m.thirds) && m.thirds.length === 3) ? m.thirds.map(v => Math.round(skNum(v, 33))) : [21, 34, 45];
+  const symPct = clamp(skNum(res.symPct != null ? res.symPct : m.symPct, 82), 40, 100);
+  const eyeSpace = clamp(skNum(m.eyeSpaceRatio, 1.32), 0.9, 2.0);
+  const eyeOpen  = clamp(skNum(m.eyeOpenRatio, 0.33), 0.08, 0.6);
+  const noseLen  = clamp(skNum(m.noseLenRatio, 0.233), 0.08, 0.4);
+  const noseWid  = clamp(skNum(m.noseWidthRatio, 0.258), 0.12, 0.42);
+  const lift     = clamp(skNum(m.cornerLiftDeg, 5), -25, 30);
+  const tilt     = clamp(skNum(m.cornerTiltDeg, 0), -12, 12);
+  const mShape   = (m.mouthShape === '상승' || m.mouthShape === '하강' || m.mouthShape === '수평') ? m.mouthShape : (lift > 4 ? '상승' : lift < -4 ? '하강' : '수평');
+
+  /* ── 실측 편차를 눈에 띄게 증폭(−1..1로 클램프) — 실제 유효 범위가 좁아서 ±2배 정도로 과장한다 ── */
+  const zFr = clamp((faceRatio - 1.22) / 0.05, -1, 1);
+  const frVis = clamp(1.215 + 0.115 * zFr, 1.08, 1.38);
+  const zJaw = clamp((jawRatio - 0.80) / 0.03, -1, 1);
+  const jawFrac = clamp(0.70 + 0.13 * zJaw, 0.50, 0.90);
+  const zSpace = clamp((eyeSpace - 1.32) / 0.10, -1, 1);
+  const gapVis = 1.32 + 0.20 * zSpace;
+  const zOpen = clamp((eyeOpen - 0.31) / 0.10, -1, 1);
+  const openVis = clamp(0.31 + 0.135 * zOpen, 0.15, 0.55);
+  const zNL = clamp((noseLen - 0.233) / 0.04, -1, 1);
+  const noseLenVis = clamp(0.233 + 0.055 * zNL, 0.13, 0.36);
+  const zNW = clamp((noseWid - 0.258) / 0.03, -1, 1);
+  const noseWVis = clamp(0.258 + 0.055 * zNW, 0.16, 0.38);
+  const asym = clamp((85 - symPct) / 30, 0, 1);
+
+  /* 삼정(三停) — 기준 [20.5, 33.5, 46]에서 1.55배 증폭 후 합 100으로 정규화 */
+  const baseT = [20.5, 33.5, 46];
+  const rawT = thRaw.map((v, i) => baseT[i] + (v - baseT[i]) * 1.55);
+  const sumT = rawT.reduce((s, v) => s + v, 0) || 100;
+  const T3 = rawT.map(v => v * 100 / sumT);
+
+  /* ── 기준 좌표 (viewBox 240×300 · 4:5) ── */
+  const H = W * frVis;
+  const cF = 116;
+  const T = cF - H / 2;                       // 이마(髮際) 위 y
+  const B = cF + H / 2;                       // 턱끝 y
+  const y9 = T + H * T3[0] / 100;             // 미간
+  const y4 = T + H * (T3[0] + T3[1]) / 100;   // 코끝
+  const yEye = y9 + (y4 - y9) * 0.42;
+  const yBrow = Math.max(T + H * 0.065, yEye - H * 0.060);
+  const yJaw = y4 + (B - y4) * 0.60;
+  const yMouth = y4 + (B - y4) * 0.37;
+  const eyeW = W * 0.195 * (1 - 0.05 * zSpace);
+  const gap = eyeW * gapVis;
+  const eOff = gap / 2 + eyeW / 2;
+  const aperture = eyeW * openVis * 1.05;
+  const chinHalf = a * clamp(0.30 + 0.15 * zJaw, 0.14, 0.52);
+  const nwHalf = W * noseWVis / 2;
+  const mwHalf = W * 0.43 / 2;
+  const haloR = clamp(H * 0.62, 56, 70);
+
+  /* ── 얼굴 윤곽: 우측 절반을 만들고 좌우 대칭으로 잇는다. 대칭도가 낮으면 좌우 광대 폭이 조금 어긋난다 ── */
+  const hR = 1 + asym * 0.026, hL = 1 - asym * 0.026;
+  function halfOutline(side){
+    const sx = a * (side > 0 ? hR : hL);
+    const X = f => cx + side * sx * f;
+    const J = jawFrac;
+    const p0 = [cx, T];
+    const p1 = [X(0.95), T + 0.17 * H];
+    const p2 = [X(1.00), T + 0.45 * H];
+    const p3 = [X(J), yJaw];
+    const p4 = [cx, B];
+    const c = [
+      [[X(0.40), T - 0.005 * H], [X(0.82), T + 0.045 * H]],
+      [[X(1.02), T + 0.27 * H], [X(1.02), T + 0.37 * H]],
+      [[X(0.99), T + 0.58 * H], [X(J * 1.05), T + 0.74 * H]],
+      [[X(J * 0.96), yJaw + 0.46 * (B - yJaw)], [X(chinHalf / a), B - 0.10 * (B - yJaw)]]
+    ];
+    return { p: [p0, p1, p2, p3, p4], c };
+  }
+  const HR = halfOutline(1), HL = halfOutline(-1);
+  let facePath = 'M' + skPt(cx, T);
+  for (let i = 0; i < 4; i++) facePath += ' ' + skC(HR.c[i][0], HR.c[i][1], HR.p[i + 1]);
+  for (let i = 3; i >= 0; i--) facePath += ' ' + skC(HL.c[i][1], HL.c[i][0], HL.p[i]);
+  facePath += ' Z';
+
+  /* 머리카락(옵시디언 먹빛 덩어리) — 얼굴 윤곽의 이마선을 그대로 아래 경계로 쓴다 */
+  const hairTop = T - 0.155 * H;
+  const tL = HL.p[1], tR = HR.p[1];
+  let hairPath = 'M' + skPt(tL[0], tL[1]);
+  hairPath += ' ' + skC([cx - a * 1.12, T + 0.075 * H], [cx - a * 1.14, T - 0.10 * H], [cx - a * 0.64, hairTop - 0.01 * H]);
+  hairPath += ' ' + skC([cx - a * 0.36, hairTop - 0.042 * H], [cx - a * 0.13, hairTop - 0.035 * H], [cx, hairTop - 0.035 * H]);
+  hairPath += ' ' + skC([cx + a * 0.13, hairTop - 0.035 * H], [cx + a * 0.36, hairTop - 0.042 * H], [cx + a * 0.64, hairTop - 0.01 * H]);
+  hairPath += ' ' + skC([cx + a * 1.14, T - 0.10 * H], [cx + a * 1.12, T + 0.075 * H], [tR[0], tR[1]]);
+  hairPath += ' ' + skC(HR.c[0][1], HR.c[0][0], [cx, T]);
+  hairPath += ' ' + skC(HL.c[0][0], HL.c[0][1], [tL[0], tL[1]]);
+  hairPath += ' Z';
+  const bunRx = a * 0.225, bunRy = a * 0.145, bunY = hairTop - bunRy * 0.52;
+  const topknot = `<ellipse cx="${cx}" cy="${skF(bunY)}" rx="${skF(bunRx)}" ry="${skF(bunRy)}" fill="#0c0a08" stroke="#e8c87a" stroke-width=".8" stroke-opacity=".48"/>
+    <path d="M${skPt(cx - a * 0.40, bunY + 1.2)} L${skPt(cx + a * 0.46, bunY + 0.4)}" stroke="url(#${id}line)" stroke-width="1.15" stroke-linecap="round" opacity=".82"/>
+    <circle cx="${skF(cx + a * 0.46)}" cy="${skF(bunY + 0.4)}" r="2.1" fill="#e8c87a" opacity=".85"/>
+    <path d="M${skPt(cx - bunRx * 0.9, bunY + bunRy * 0.92)} Q${skPt(cx, bunY + bunRy * 1.28)} ${skPt(cx + bunRx * 0.9, bunY + bunRy * 0.92)}" fill="none" stroke="#e8c87a" stroke-width=".9" opacity=".5"/>`;
+
+  /* 귀 — 광대 옆에서 살짝 튼 유선 */
+  const earY0 = yEye + 0.01 * H, earY1 = y4 + 0.02 * H;
+  let ears = '';
+  [1, -1].forEach(s => {
+    const x0 = cx + s * a * 0.97, xo = cx + s * a * 1.15;
+    ears += `<path d="M${skPt(x0, earY0)} C${skPt(xo, earY0 + 0.01 * H)} ${skPt(xo, earY1 - 0.01 * H)} ${skPt(x0, earY1)}" fill="none" stroke="url(#${id}line)" stroke-width="1.35" stroke-linecap="round" opacity=".7"/>`;
+    ears += `<path d="M${skPt(x0, earY0 + 0.045 * H)} C${skPt(cx + s * a * 1.085, earY0 + 0.055 * H)} ${skPt(cx + s * a * 1.09, earY1 - 0.06 * H)} ${skPt(x0, earY1 - 0.045 * H)}" fill="none" stroke="#e8c87a" stroke-width=".8" stroke-linecap="round" opacity=".42"/>`;
+  });
+
+  /* 목 · 도포(어깨와 교령 깃) */
+  const ySh = B + 0.24 * H;
+  const neckPath = `M${skPt(cx - a * 0.34, B - 0.06 * H)} C${skPt(cx - a * 0.36, B + 0.02 * H)} ${skPt(cx - a * 0.38, ySh - 0.03 * H)} ${skPt(cx - a * 0.42, ySh)} L${skPt(cx + a * 0.42, ySh)} C${skPt(cx + a * 0.38, ySh - 0.03 * H)} ${skPt(cx + a * 0.36, B + 0.02 * H)} ${skPt(cx + a * 0.34, B - 0.06 * H)} Z`;
+  const robePath = `M${skPt(cx - a * 0.42, ySh)} C${skPt(cx - a * 0.95, ySh + 0.03 * H)} ${skPt(cx - a * 1.55, ySh + 0.10 * H)} ${skPt(cx - a * 1.92, ySh + 0.28 * H)} L${skPt(cx - a * 2.05, 304)} L${skPt(cx + a * 2.05, 304)} L${skPt(cx + a * 1.92, ySh + 0.28 * H)} C${skPt(cx + a * 1.55, ySh + 0.10 * H)} ${skPt(cx + a * 0.95, ySh + 0.03 * H)} ${skPt(cx + a * 0.42, ySh)} Z`;
+  const shoulderLine = `M${skPt(cx - a * 0.42, ySh)} C${skPt(cx - a * 0.95, ySh + 0.03 * H)} ${skPt(cx - a * 1.55, ySh + 0.10 * H)} ${skPt(cx - a * 1.92, ySh + 0.28 * H)} M${skPt(cx + a * 0.42, ySh)} C${skPt(cx + a * 0.95, ySh + 0.03 * H)} ${skPt(cx + a * 1.55, ySh + 0.10 * H)} ${skPt(cx + a * 1.92, ySh + 0.28 * H)}`;
+  const vx = cx + a * 0.03, vy = Math.min(290, ySh + 0.40 * H);
+  const collar = `<path d="M${skPt(cx - a * 0.44, ySh + 1)} L${skPt(vx, vy)} M${skPt(cx + a * 0.44, ySh + 1)} L${skPt(vx, vy)}" fill="none" stroke="url(#${id}line)" stroke-width="1.25" stroke-linecap="round" opacity=".78"/>
+    <path d="M${skPt(cx - a * 0.34, ySh + 1)} L${skPt(vx, vy - 7)} M${skPt(cx + a * 0.34, ySh + 1)} L${skPt(vx, vy - 7)}" fill="none" stroke="#e8c87a" stroke-width=".9" stroke-linecap="round" opacity=".46"/>
+    <path d="M${skPt(vx, vy)} L${skPt(cx + a * 0.52, 296)} M${skPt(vx + 5, vy)} L${skPt(cx + a * 0.52 + 5, 296)}" fill="none" stroke="url(#${id}line)" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+    <circle cx="${skF(vx)}" cy="${skF(vy)}" r="2.2" fill="#e8c87a" opacity=".55"/>`;
+
+  /* 얼굴 바탕 · 수묵 명암(음영) · 광대/이마 윤기 */
+  let face = `<clipPath id="${id}face"><path d="${facePath}"/></clipPath>`;
+  face += `<path d="${facePath}" fill="url(#${id}face)"/>`;
+  face += `<g clip-path="url(#${id}face)">`
+    + `<ellipse cx="${skF(cx - a * 0.66)}" cy="${skF(yEye + H * 0.16)}" rx="${skF(a * 0.62)}" ry="${skF(H * 0.30)}" fill="#030201" opacity="${(0.30 + 0.24 * asym).toFixed(2)}" filter="url(#${id}wash)"/>`
+    + `<ellipse cx="${skF(cx + a * 0.42)}" cy="${skF(yEye + H * 0.14)}" rx="${skF(a * 0.46)}" ry="${skF(H * 0.24)}" fill="url(#${id}cheek)" opacity=".85"/>`
+    + `<ellipse cx="${skF(cx + a * 0.12)}" cy="${skF(T + H * 0.115)}" rx="${skF(a * 0.52)}" ry="${skF(H * 0.085)}" fill="url(#${id}cheek)" opacity=".9"/>`
+    + `<ellipse cx="${skF(cx - nwHalf * 0.5)}" cy="${skF((Math.max(yEye - aperture * 0.25, y4 - H * noseLenVis) + y4) / 2)}" rx="${skF(nwHalf * 0.52)}" ry="${skF((y4 - Math.max(yEye - aperture * 0.25, y4 - H * noseLenVis)) * 0.46)}" fill="#030201" opacity=".3" filter="url(#${id}wash)"/>`
+    + `</g>`;
+  face += `<path d="${facePath}" fill="none" stroke="url(#${id}line)" stroke-width="1.6" stroke-linejoin="round"/>`;
+
+  /* 눈썹 — 관상 유형별 붓선 곡률(장군=굵고 치켜올라간 각, 화원=가늘고 둥근 아치, 개혁가=곧고 단호) */
+  function browMarkup(side){
+    const bi = gap / 2 * 0.86;
+    const bo = eOff + eyeW * 0.56;
+    const span = (bo - bi) * p.browLen;
+    const X0 = cx + side * bi, X1 = cx + side * (bi + span);
+    const t = p.browThick;
+    const tiltPx = p.browTilt * eyeW * 0.42;
+    const yIn = yBrow + t * 0.30 + tiltPx * 0.55;
+    const yOut = yBrow - tiltPx * 1.15;
+    const arch = p.browArch * eyeW * 0.30;
+    const dx = X1 - X0;
+    const yMid = (yIn + yOut) / 2;
+    const top1 = [X0 + dx * 0.32, yMid - arch - t * 0.10];
+    const top2 = [X0 + dx * 0.66, yOut - arch * 0.35];
+    const bot1 = [X0 + dx * 0.72, yOut + arch * 0.42 + t * 0.14];
+    const bot2 = [X0 + dx * 0.28, yMid + t * 0.62 - arch * 0.15];
+    const d = 'M' + skPt(X0 + dx * 0.02, yIn - t * 0.52)
+      + ' C' + skPt(top1[0], top1[1]) + ' ' + skPt(top2[0], top2[1]) + ' ' + skPt(X1, yOut)
+      + ' C' + skPt(bot1[0], bot1[1]) + ' ' + skPt(bot2[0], bot2[1]) + ' ' + skPt(X0 + dx * 0.02, yIn + t * 0.52)
+      + ' C' + skPt(X0 - side * t * 0.45, yIn + t * 0.20) + ' ' + skPt(X0 - side * t * 0.45, yIn - t * 0.20) + ' ' + skPt(X0 + dx * 0.02, yIn - t * 0.52) + ' Z';
+    return `<path d="${d}" fill="url(#${id}line)" opacity=".95"/>`;
+  }
+
+  /* 눈 — 간격(eyeSpace) · 크기(뜬 정도 eyeOpen) · 홍채 */
+  function eyeMarkup(side){
+    const innerX = cx + side * (gap / 2);
+    const outerX = cx + side * (eOff + eyeW * 0.50);
+    const inY = yEye + aperture * 0.14;
+    const outY = yEye - aperture * 0.12;
+    const dx = outerX - innerX;
+    const up1 = [innerX + dx * 0.30, yEye - aperture * 0.66];
+    const up2 = [innerX + dx * 0.70, yEye - aperture * 0.70];
+    const lo1 = [innerX + dx * 0.34, yEye + aperture * 0.52];
+    const lo2 = [innerX + dx * 0.72, yEye + aperture * 0.50];
+    const ap = 'M' + skPt(innerX, inY) + ' C' + skPt(up1[0], up1[1]) + ' ' + skPt(up2[0], up2[1]) + ' ' + skPt(outerX, outY) + ' C' + skPt(lo2[0], lo2[1]) + ' ' + skPt(lo1[0], lo1[1]) + ' ' + skPt(innerX, inY) + ' Z';
+    const upper = 'M' + skPt(innerX, inY) + ' C' + skPt(up1[0], up1[1]) + ' ' + skPt(up2[0], up2[1]) + ' ' + skPt(outerX, outY);
+    const lower = 'M' + skPt(outerX, outY) + ' C' + skPt(lo2[0], lo2[1]) + ' ' + skPt(lo1[0], lo1[1]) + ' ' + skPt(innerX, inY);
+    const icx = innerX + dx * 0.47, icy = yEye + aperture * 0.02;
+    const ir = Math.max(1.5, Math.min(aperture * 0.62, eyeW * 0.205));
+    const clipId = id + (side < 0 ? 'eyeL' : 'eyeR');
+    const crease = aperture > eyeW * 0.28
+      ? `<path d="M${skPt(innerX + dx * 0.14, inY - aperture * 0.40)} C${skPt(up1[0], up1[1] - aperture * 0.32)} ${skPt(up2[0], up2[1] - aperture * 0.28)} ${skPt(outerX - dx * 0.05, outY - aperture * 0.28)}" fill="none" stroke="#e8c87a" stroke-width=".7" stroke-linecap="round" opacity=".34"/>`
+      : '';
+    return `<clipPath id="${clipId}"><path d="${ap}"/></clipPath>
+      <path d="${lower}" fill="none" stroke="#e8c87a" stroke-width="1" stroke-linecap="round" opacity=".62"/>
+      <g clip-path="url(#${clipId})">
+        <circle cx="${skF(icx)}" cy="${skF(icy)}" r="${skF(ir)}" fill="url(#${id}iris)" opacity=".92"/>
+        <circle cx="${skF(icx)}" cy="${skF(icy)}" r="${skF(ir * 0.42)}" fill="#100d09"/>
+        <circle cx="${skF(icx - ir * 0.30)}" cy="${skF(icy - ir * 0.32)}" r="${skF(Math.max(0.5, ir * 0.17))}" fill="#fff6dc" opacity=".85"/>
+      </g>
+      <path d="${upper}" fill="none" stroke="url(#${id}line)" stroke-width="1.75" stroke-linecap="round"/>
+      ${crease}`;
+  }
+
+  /* 코 — 길이(noseLen) · 폭(noseWidth) */
+  const nTop = Math.max(yEye - aperture * 0.25, y4 - H * noseLenVis);
+  const nLen = Math.max(6, y4 - nTop);
+  let nose = `<path d="M${skPt(cx - 1.2, nTop)} C${skPt(cx - 2.4, nTop + nLen * 0.34)} ${skPt(cx + 0.4, y4 - nLen * 0.14)} ${skPt(cx - 0.6, y4)}" fill="none" stroke="url(#${id}line)" stroke-width="1.35" stroke-linecap="round" opacity=".9"/>`;
+  nose += `<path d="M${skPt(cx + 1.7, nTop + nLen * 0.10)} C${skPt(cx + 2.3, nTop + nLen * 0.42)} ${skPt(cx + 1.5, y4 - nLen * 0.30)} ${skPt(cx + 0.6, y4 - nLen * 0.18)}" fill="none" stroke="#e8c87a" stroke-width=".8" stroke-linecap="round" opacity=".4"/>`;
+  [1, -1].forEach(s => {
+    const w0 = cx + s * (nwHalf + 0.6), w1 = cx + s * (nwHalf - 0.8);
+    nose += `<path d="M${skPt(cx + s * (nwHalf + 1.4), y4 - 2.6)} C${skPt(cx + s * (nwHalf + 2.6), y4 + 1.4)} ${skPt(cx + s * (nwHalf - 0.6), y4 + 3.4)} ${skPt(cx + s * Math.max(4.2, nwHalf * 0.60), y4 + 2.0)}" fill="none" stroke="url(#${id}line)" stroke-width="1.25" stroke-linecap="round" opacity=".82"/>`;
+    nose += `<path d="M${skPt(cx + s * (nwHalf * 0.56), y4 + 2.2)} C${skPt(cx + s * (nwHalf * 0.40), y4 + 3.4)} ${skPt(cx + s * (nwHalf * 0.18), y4 + 2.8)} ${skPt(cx + s * (nwHalf * 0.10), y4 + 1.8)}" fill="none" stroke="#e8c87a" stroke-width=".75" stroke-linecap="round" opacity=".5"/>`;
+  });
+  nose += `<path d="M${skPt(cx, y4 + 3.2)} L${skPt(cx, yMouth - 2.4)}" fill="none" stroke="#e8c87a" stroke-width=".6" opacity=".22"/>`;
+
+  /* 입 — 모양(상승·수평·하강) · 상승각(cornerLift) · 기울기(cornerTilt) */
+  const liftPx = Math.tan(clamp(lift, -22, 22) * Math.PI / 180) * mwHalf * 1.15;
+  const tiltPx = Math.tan(clamp(tilt, -10, 10) * Math.PI / 180) * mwHalf * 1.6;
+  const yL = clamp(yMouth - liftPx - tiltPx, yMouth - 0.085 * H, yMouth + 0.085 * H);
+  const yR = clamp(yMouth - liftPx + tiltPx, yMouth - 0.085 * H, yMouth + 0.085 * H);
+  const xL = cx - mwHalf, xR = cx + mwHalf;
+  const bow = mShape === '상승' ? 1.8 : mShape === '하강' ? 0.7 : 1.3;
+  const lowDrop = mShape === '상승' ? 3.4 : mShape === '하강' ? 2.5 : 3.0;
+  const s1c1 = [xL + mwHalf * 0.42, yL + (yMouth - yL) * 0.72], s1c2 = [cx - mwHalf * 0.20, yMouth];
+  const s2c1 = [cx + mwHalf * 0.20, yMouth], s2c2 = [xR - mwHalf * 0.42, yR + (yMouth - yR) * 0.72];
+  const seamRev = 'C' + skPt(s2c2[0], s2c2[1]) + ' ' + skPt(s2c1[0], s2c1[1]) + ' ' + skPt(cx, yMouth)
+    + ' C' + skPt(s1c2[0], s1c2[1]) + ' ' + skPt(s1c1[0], s1c1[1]) + ' ' + skPt(xL, yL);
+  const lipTop = 'M' + skPt(xL, yL)
+    + ' C' + skPt(xL + mwHalf * 0.28, yL - 1.0) + ' ' + skPt(cx - mwHalf * 0.44, yMouth - bow) + ' ' + skPt(cx - mwHalf * 0.20, yMouth - bow)
+    + ' Q' + skPt(cx, yMouth - bow * 0.30) + ' ' + skPt(cx + mwHalf * 0.20, yMouth - bow)
+    + ' C' + skPt(cx + mwHalf * 0.44, yMouth - bow) + ' ' + skPt(xR - mwHalf * 0.28, yR - 1.0) + ' ' + skPt(xR, yR);
+  const lipLow = 'M' + skPt(xL, yL)
+    + ' C' + skPt(xL + mwHalf * 0.30, yL + 1.2) + ' ' + skPt(cx - mwHalf * 0.42, yMouth + lowDrop) + ' ' + skPt(cx, yMouth + lowDrop)
+    + ' C' + skPt(cx + mwHalf * 0.42, yMouth + lowDrop) + ' ' + skPt(xR - mwHalf * 0.30, yR + 1.2) + ' ' + skPt(xR, yR);
+  let mouth = `<ellipse cx="${cx}" cy="${skF(yMouth + lowDrop + 2.2)}" rx="${skF(mwHalf * 0.52)}" ry="1.7" fill="#030201" opacity=".35" filter="url(#${id}wash)"/>`;
+  mouth += `<path d="${lipLow} L${skPt(xR, yR)} ${seamRev} Z" fill="url(#${id}lip)" opacity=".75"/>`;
+  mouth += `<path d="${lipTop} L${skPt(xR, yR)} ${seamRev} Z" fill="url(#${id}lip)" opacity=".95"/>`;
+  mouth += `<path d="${lipLow}" fill="none" stroke="#e8c87a" stroke-width=".9" stroke-linecap="round" opacity=".68"/>`;
+  mouth += `<path d="${lipTop}" fill="none" stroke="#e8c87a" stroke-width="1.05" stroke-linecap="round" opacity=".85"/>`;
+  mouth += `<path d="M${skPt(xL, yL)} C${skPt(s1c1[0], s1c1[1])} ${skPt(s1c2[0], s1c2[1])} ${skPt(cx, yMouth)} C${skPt(s2c1[0], s2c1[1])} ${skPt(s2c2[0], s2c2[1])} ${skPt(xR, yR)}" fill="none" stroke="url(#${id}line)" stroke-width="1.55" stroke-linecap="round"/>`;
+  mouth += `<circle cx="${skF(xL)}" cy="${skF(yL)}" r=".9" fill="#f5e3b0" opacity=".8"/><circle cx="${skF(xR)}" cy="${skF(yR)}" r=".9" fill="#f5e3b0" opacity=".8"/>`;
+
+  const sig = [Math.round(faceRatio * 100), Math.round(jawRatio * 100), Math.round(T3[0] * 10), Math.round(T3[1] * 10), Math.round(T3[2] * 10), Math.round(symPct), Math.round(eyeSpace * 100), Math.round(eyeOpen * 100), Math.round(noseLen * 100), Math.round(noseWid * 100), Math.round(lift * 10), Math.round(tilt * 10), mShape, pid].join('|');
+
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-label="측정된 비율로 그린 수묵·골드 초상화" data-sketch="mp" data-sketch-sig="' + sig + '">';
+  svg += sketchShellBegin(id, cx, 110, haloR);
+  /* 황금비 가이드 — 삼정 경계선(y9·y4)과 대칭 축 */
+  svg += `<g stroke="#e8c87a" stroke-width=".6" fill="none" opacity=".2"><line x1="10" y1="${skF(y9)}" x2="230" y2="${skF(y9)}" stroke-dasharray="2 5"/><line x1="10" y1="${skF(y4)}" x2="230" y2="${skF(y4)}" stroke-dasharray="2 5"/><line x1="${cx}" y1="${skF(T - 18)}" x2="${cx}" y2="${skF(B + 26)}"/></g>`;
+  svg += `<path d="${hairPath}" fill="#0c0a08" stroke="#e8c87a" stroke-width=".7" stroke-opacity=".35"/>`;
+  svg += topknot + ears;
+  svg += `<path d="${neckPath}" fill="rgba(232,200,122,.055)"/>`;
+  svg += `<path d="M${skPt(cx - a * 0.34, B - 0.05 * H)} C${skPt(cx - a * 0.36, B + 0.02 * H)} ${skPt(cx - a * 0.38, ySh - 0.03 * H)} ${skPt(cx - a * 0.42, ySh)} M${skPt(cx + a * 0.34, B - 0.05 * H)} C${skPt(cx + a * 0.36, B + 0.02 * H)} ${skPt(cx + a * 0.38, ySh - 0.03 * H)} ${skPt(cx + a * 0.42, ySh)}" fill="none" stroke="#e8c87a" stroke-width=".85" stroke-linecap="round" opacity=".38"/>`;
+  svg += `<ellipse cx="${cx}" cy="${skF(B + 0.015 * H)}" rx="${skF(a * 0.40)}" ry="${skF(0.045 * H)}" fill="#030201" opacity=".45" filter="url(#${id}wash)"/>`;
+  svg += `<path d="${robePath}" fill="url(#${id}robe)"/>`;
+  svg += `<path d="${shoulderLine}" fill="none" stroke="#e8c87a" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>`;
+  svg += collar;
+  svg += face;
+  svg += browMarkup(-1) + browMarkup(1);
+  svg += eyeMarkup(-1) + eyeMarkup(1);
+  svg += nose + mouth;
+  svg += sketchShellEnd(id);
+  svg += '</svg>';
+  return svg;
+}
+
+/* Canvas(보조) 모드 폴백 — 비율을 못 재고도 깔끔한 기본 황금나선 + 최소 윤곽 스케치 */
+function sketchFallbackSVG(){
+  const id = 'sk' + (++sketchSeq);
+  const cx = 120;
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-label="보조 분석 결과 기본 황금나선 스케치" data-sketch="fallback" data-sketch-sig="fallback">';
+  s += sketchShellBegin(id, cx, 112, 62);
+  s += `<ellipse cx="${cx}" cy="128" rx="33" ry="44" fill="rgba(232,200,122,.05)" stroke="#e8c87a" stroke-width="1.1" stroke-dasharray="3 4" opacity=".75"/>`;
+  s += `<ellipse cx="${cx}" cy="128" rx="27" ry="37" fill="none" stroke="#e8c87a" stroke-width=".6" stroke-dasharray="1.5 5" opacity=".4"/>`;
+  s += `<line x1="60" y1="128" x2="180" y2="128" stroke="#e8c87a" stroke-width=".6" opacity=".22" stroke-dasharray="2 5"/>`;
+  s += `<path d="${spiralPath(120, 128, 2.2, 30, Math.PI * 0.86)}" fill="none" stroke="url(#${id}line)" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>`;
+  s += `<path d="M76 250 C86 226 104 218 120 218 C136 218 154 226 164 250" fill="none" stroke="#e8c87a" stroke-width=".9" opacity=".4" stroke-linecap="round"/>`;
+  s += `<path d="M120 218 L102 250 M120 218 L138 250" fill="none" stroke="#e8c87a" stroke-width=".8" opacity=".35" stroke-linecap="round"/>`;
+  s += `<text x="120" y="268" text-anchor="middle" font-family="'Pretendard Variable','Pretendard',sans-serif" font-size="8.4" letter-spacing="1.2" fill="#e8c87a" opacity=".62">보조 분석 · 비율 미측정</text>`;
+  s += sketchShellEnd(id);
+  s += '</svg>';
+  return s;
+}
 
 /* ════════════════ 공유받은 결과 화면 (#r=…) ════════════════ */
+const SHARED_BADGE_DEFAULT = '🔗 친구가 공유한 관상 결과';
+function applySharedNickBadge(sh){
+  if (!sharedBadgeTitle) return;
+  /* 별명은 반드시 textContent로만 — HTML로 해석하지 않는다(XSS 방지) */
+  const nick = sh && currentResult ? normNick(currentResult.nick) : '';
+  sharedBadgeTitle.textContent = nick ? (nick + ' 님의 관상 결과') : SHARED_BADGE_DEFAULT;
+}
+/* 공유받은 화면의 수묵·골드 초상 — 측정 비율(m)만으로 다시 그린다(사진 없음) */
+function renderSharedSketch(){
+  if (!sketchArtShared) return;
+  if (!currentResult) { sketchArtShared.innerHTML = ''; return; }
+  sketchArtShared.innerHTML = faceSketchSVG(currentResult);
+}
 function applySharedUi(on){
   const sh = !!on;
   sharedView = sh;
@@ -2841,8 +3305,12 @@ function applySharedUi(on){
   if (btnSharedCtaBottom) btnSharedCtaBottom.hidden = !sh;
   if (thumbEmblem) thumbEmblem.hidden = !sh;
   if (thumbImg) thumbImg.style.display = sh ? 'none' : '';
+  if (sketchPlate) sketchPlate.hidden = !sh;
+  if (mcSketchToggle) mcSketchToggle.hidden = sh || !(currentResult && currentResult.mode === 'mp' && currentResult.m);
   if (resKicker) resKicker.textContent = (sh ? 'SHARED RESULT' : 'SCAN COMPLETE') + ' · 黃金比例 1:1.618';
   if (btnResetTop) btnResetTop.textContent = sh ? '홈으로' : '다시 하기';
+  applySharedNickBadge(sh);
+  if (sh) renderSharedSketch();
 }
 function clearShareHash(){
   try { history.replaceState(null, '', location.pathname + location.search); }
@@ -3153,9 +3621,17 @@ function shareLinkUrl(code){
   if (!site || !c) return '';
   return 'https://' + site + '/#r=' + c;
 }
-/* 결과 링크 공유 문구 — 마지막 줄에 #r=… 링크 정확히 1회(다른 https:// 없음) */
-function shareLinkText(){
+/* 결과 링크 공유 문구 — 첫 줄은 별명이 있으면 '${별명} 님의 AI 관상 결과 — ${관상 유형}', 없으면 기존 문구 그대로.
+   마지막 줄에 #r=… 링크 정확히 1회(다른 https:// 없음) */
+function shareLinkLines(){
   const lines = shareResultLines();
+  if (!lines) return null;
+  const nick = sharedView ? normNick(currentResult && currentResult.nick) : ownerNick;
+  if (nick) lines[0] = nick + ' 님의 AI 관상 결과 — ' + (currentPersona ? currentPersona.name : '');
+  return lines;
+}
+function shareLinkText(){
+  const lines = shareLinkLines();
   if (!lines) return '';
   const link = shareLinkUrl();
   lines.push('');
@@ -3309,6 +3785,14 @@ async function shareLinkOnly(){
   return 'fallback';
 }
 btnShareLink.addEventListener('click', shareLinkOnly);
+
+/* 선택형 별명 입력 — 결과 링크 첫 줄과 공유받은 화면 배지에만 반영(빈칸이면 기존 그대로).
+   입력 중에는 값을 건드리지 않고(공백 입력 가능), 포커스를 벗어나면 정규화해 보여 준다. */
+if (nickInput) {
+  nickInput.addEventListener('input', () => { ownerNick = normNick(nickInput.value); });
+  nickInput.addEventListener('change', () => { ownerNick = normNick(nickInput.value); if (nickInput.value !== ownerNick) nickInput.value = ownerNick; });
+  nickInput.addEventListener('blur', () => { ownerNick = normNick(nickInput.value); if (nickInput.value !== ownerNick) nickInput.value = ownerNick; });
+}
 
 /* 📥 결과 카드 이미지 저장 — QR·CTA가 박힌 1080×1350 PNG (미래·성격·직업 3탭 통합) */
 btnShareImg.addEventListener('click', () => {
@@ -3867,6 +4351,9 @@ document.addEventListener('visibilitychange', () => {
 
 /* expose a tiny read-only hook for QA */
 window.__gw = {
+  /* QA용: 측정값 → 수묵·골드 초상 SVG 문자열 (같은 함수로 공유 화면·소유자 미리보기를 그린다) */
+  sketchSVG: (res) => faceSketchSVG(res),
+  sketchFallbackSVG: () => sketchFallbackSVG(),
   /* QA용: 공유 카드(QR 포함)를 지금 그려 보고 캔버스·QR 정보를 돌려준다 (다운로드 없음) */
   card: () => {
     if (!currentPersona || !currentResult) return null;
@@ -3926,12 +4413,23 @@ window.__gw = {
       on: sharedView, hash: location.hash,
       topShown: !!(sharedTop && !sharedTop.hidden && sharedTop.getBoundingClientRect().height > 0),
       badge: sharedTop && sharedTop.querySelector('.shared-badge') ? sharedTop.querySelector('.shared-badge').textContent.replace(/\s+/g, ' ').trim() : '',
+      badgeTitle: sharedBadgeTitle ? sharedBadgeTitle.textContent : '',
+      nick: sharedView && currentResult ? (currentResult.nick || '') : '',
       cta: btnSharedCta ? btnSharedCta.textContent.replace(/\s+/g, ' ').trim() : '',
       bottomCtaShown: !!(btnSharedCtaBottom && !btnSharedCtaBottom.hidden && btnSharedCtaBottom.getBoundingClientRect().height > 0),
       emblemShown: !!(thumbEmblem && !thumbEmblem.hidden && thumbEmblem.getBoundingClientRect().height > 0),
       thumbShown: !!(thumbImg && getComputedStyle(thumbImg).display !== 'none'),
+      sketchShown: !!(sketchPlate && !sketchPlate.hidden && sketchPlate.getBoundingClientRect().height > 0),
+      sketchKind: sketchArtShared && sketchArtShared.querySelector('svg') ? sketchArtShared.querySelector('svg').getAttribute('data-sketch') : '',
+      sketchSig: sketchArtShared && sketchArtShared.querySelector('svg') ? sketchArtShared.querySelector('svg').getAttribute('data-sketch-sig') : '',
+      sketchBox: sketchPlate ? (() => { const r = sketchPlate.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })() : null,
       kicker: resKicker ? resKicker.textContent : ''
     },
+    nick: { owner: ownerNick, input: nickInput ? nickInput.value : '', inputShown: !!(nickInput && nickInput.getBoundingClientRect().height > 0),
+            placeholder: nickInput ? nickInput.getAttribute('placeholder') : '', maxlength: nickInput ? nickInput.getAttribute('maxlength') : '' },
+    sketchOwner: { toggleShown: !!(mcSketchToggle && !mcSketchToggle.hidden && mcSketchToggle.getBoundingClientRect().height > 0), open: !!(mcSketch && !mcSketch.hidden),
+                   sig: sketchArtOwner && sketchArtOwner.querySelector('svg') ? sketchArtOwner.querySelector('svg').getAttribute('data-sketch-sig') : '',
+                   box: sketchArtOwner ? (() => { const r = sketchArtOwner.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })() : null },
     qr: lastQrInfo ? Object.assign({}, lastQrInfo) : null,
     board: { demo: board.demo, loading: board.loading, sort: board.sort, count: board.posts.length, err: board.err, liked: likedIds().length,
       top3: boardTopList().map(p => ({ id: p.id, text: p.text.slice(0, 24), likes: boardLikeCount(p) })) },
