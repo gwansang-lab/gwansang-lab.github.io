@@ -128,9 +128,20 @@ button{font-family:inherit;}
 .btn.ghost{background:rgba(212,175,99,.06);color:var(--gold-2);border:1px solid var(--gold-line-2);}
 .btn small{font-weight:600;font-size:11.5px;opacity:.72;letter-spacing:.02em;}
 .btn .btn-em{font-size:18px;line-height:1;flex:0 0 auto;}
+.btn-share-link small{opacity:.82;white-space:nowrap;}
 .btn-share-card small{opacity:.82;}
-.btn-share-text small{white-space:nowrap;}
 .btn-share-img small{white-space:nowrap;}
+/* 결과 바로보기(#r=…) 공유받은 화면 — 사진 자리 문양 카드 · 상단 배지/CTA · 소유자 전용 버튼 숨김 */
+#scr-result.is-shared .owner-only{display:none!important;}
+#scr-result:not(.is-shared) .shared-only{display:none!important;}
+.shared-top{margin:0 0 10px;padding:10px 12px 11px;border-radius:16px;border:1px solid rgba(212,175,99,.42);background:linear-gradient(135deg,rgba(212,175,99,.17),rgba(212,175,99,.05) 58%,rgba(212,175,99,.02));display:flex;flex-direction:column;gap:9px;}
+.shared-badge{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;margin:0;font-size:12px;line-height:1.35;}
+.shared-badge b{font-weight:800;font-size:12.5px;color:var(--gold-3);letter-spacing:-.01em;}
+.shared-badge small{font-size:11px;color:var(--ink-3);font-weight:600;word-break:keep-all;}
+.shared-cta{min-height:50px;font-size:15.5px;border-radius:14px;}
+.thumb{position:relative;}
+.thumb-emblem{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(100% 100% at 50% 30%,rgba(212,175,99,.22),rgba(20,17,11,.9));}
+.thumb-emblem svg{width:100%;height:100%;display:block;}
 .share-hint{margin:0;padding:9px 12px;border:1px solid rgba(212,175,99,.38);border-radius:12px;background:rgba(212,175,99,.09);font-size:12px;line-height:1.55;color:var(--ink-2);word-break:keep-all;text-align:left;}
 .share-hint b{color:var(--gold-2);font-weight:700;}
 label.btn{cursor:pointer;}
@@ -822,10 +833,24 @@ body.sheet-open{overflow:hidden;}
   <!-- ══════════ 3. RESULT ══════════ -->
   <section class="screen" id="scr-result" aria-label="관상 결과">
     <header class="res-head">
+      <div class="shared-top shared-only" id="sharedTop" hidden>
+        <p class="shared-badge"><b>🔗 친구가 공유한 관상 결과</b><small>🔒 사진은 보안상 포함되지 않았어요</small></p>
+        <button class="btn gold shared-cta" id="btnSharedCta" type="button">나도 내 얼굴로 무료 관상 보기 →</button>
+      </div>
       <div class="res-id">
-        <div class="thumb"><img id="thumbImg" alt=""></div>
+        <div class="thumb" id="thumbBox">
+          <img id="thumbImg" alt="">
+          <span class="thumb-emblem" id="thumbEmblem" aria-hidden="true" hidden>
+            <svg viewBox="0 0 92 116">
+              <rect x="6" y="6" width="80" height="104" rx="9" fill="none" stroke="rgba(212,175,99,.55)" stroke-width="1.2"/>
+              <path d="M6 80h48M54 6v74M54 44h32M70 44v36" fill="none" stroke="rgba(212,175,99,.3)" stroke-width=".9"/>
+              <path id="thumbEmblemSpiral" d="" fill="none" stroke="#e8c982" stroke-width="1.7" stroke-linecap="round"/>
+              <text x="64" y="103" font-size="15" font-style="italic" fill="#e8c982" font-family="Bodoni Moda, Georgia, serif">φ</text>
+            </svg>
+          </span>
+        </div>
         <div class="res-id-txt">
-          <span class="kicker">SCAN COMPLETE · 黃金比例 1:1.618</span>
+          <span class="kicker" id="resKicker">SCAN COMPLETE · 黃金比例 1:1.618</span>
           <strong class="res-name" id="resName">—</strong>
         </div>
         <button class="linkbtn" id="btnResetTop" type="button">다시 하기</button>
@@ -892,29 +917,30 @@ body.sheet-open{overflow:hidden;}
     </div>
 
     <div class="res-actions">
-      <button class="btn gold btn-share-card" id="btnShareCard" type="button" data-share="card" disabled>
-        <span class="btn-em" aria-hidden="true">📤</span>
-        결과 카드 공유 <small>사진 전송 · 문구+링크 복사</small>
-      </button>
-      <button class="btn ghost btn-share-text" id="btnShareText" type="button" data-share="text" disabled>
+      <button class="btn gold btn-share-link owner-only" id="btnShareLink" type="button" data-share="link" disabled>
         <span class="btn-em" aria-hidden="true">🔗</span>
-        링크·문구만 공유 <small>클릭 링크 1탭</small>
+        결과 링크 공유 <small>1탭으로 내 결과 바로 보내기</small>
       </button>
-      <p class="share-hint" id="shareHint" role="status" aria-live="polite" hidden></p>
-      <button class="btn ghost btn-share-img" id="btnShareImg" type="button" data-share="img" disabled>
+      <button class="btn ghost btn-share-card owner-only" id="btnShareCard" type="button" data-share="card" disabled>
         <span class="btn-em" aria-hidden="true">🖼️</span>
+        결과 카드 공유 <small>얼굴 사진+QR 전송</small>
+      </button>
+      <p class="share-hint owner-only" id="shareHint" role="status" aria-live="polite" hidden></p>
+      <button class="btn ghost btn-share-img owner-only" id="btnShareImg" type="button" data-share="img" disabled>
+        <span class="btn-em" aria-hidden="true">📥</span>
         결과 카드 이미지 저장 <small>PNG 1080×1350 · QR</small>
       </button>
-      <div class="share-fallback" id="shareFallback" hidden>
+      <button class="btn gold shared-cta shared-only" id="btnSharedCtaBottom" type="button" hidden>나도 내 얼굴로 무료 관상 보기 →</button>
+      <div class="share-fallback owner-only" id="shareFallback" hidden>
         <p class="share-fallback-cap">공유 문구 + 링크 <span>길게 눌러 복사</span></p>
         <p class="share-fallback-text" id="shareTextOut" tabindex="0"></p>
         <p class="share-fallback-note" id="shareFallbackNote">📷 결과 카드 사진은 <b>‘결과 카드 공유’</b> 또는 <b>‘결과 카드 이미지 저장’</b> 버튼으로 받아 보내고, 위 문구를 길게 눌러 붙여넣으면 링크도 함께 전해져요.</p>
       </div>
-      <div class="sns-row" aria-label="인스타그램·스레드 바로가기">
+      <div class="sns-row owner-only" aria-label="인스타그램·스레드 바로가기">
         <a class="sns-btn is-empty" id="snsInsta" data-sns="instagram" role="button" tabindex="0" aria-disabled="true"><span class="sns-em" aria-hidden="true">📸</span> 인스타그램</a>
         <a class="sns-btn is-empty" id="snsThreads" data-sns="threads" role="button" tabindex="0" aria-disabled="true"><span class="sns-em" aria-hidden="true">🧵</span> 스레드</a>
       </div>
-      <button class="btn ghost" id="btnResetBottom" type="button">
+      <button class="btn ghost owner-only" id="btnResetBottom" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/></svg>
         다른 사진으로 다시 보기
       </button>
@@ -1384,10 +1410,12 @@ const btnSample = $('#btnSample');
 const btnCancel = $('#btnCancel');
 const btnResetTop = $('#btnResetTop');
 const btnResetBottom = $('#btnResetBottom');
-const btnShareCard = $('#btnShareCard');   // 📤 결과 카드 공유 (메인 · 사진 전송 + 문구·링크 자동 복사)
-const btnShareText = $('#btnShareText');   // 🔗 링크·문구만 공유 (보조 · 클릭 링크 1탭)
-const btnShareImg = $('#btnShareImg');     // 🖼️ 결과 카드 이미지 저장 (QR 카드 PNG)
+const btnShareLink = $('#btnShareLink');   // 🔗 결과 링크 공유 (메인 · #r=… 바로보기 링크 1탭 전송)
+const btnShareCard = $('#btnShareCard');   // 🖼️ 결과 카드 공유 (보조 · 얼굴 사진+QR 전송 + 문구·링크 자동 복사)
+const btnShareImg = $('#btnShareImg');     // 📥 결과 카드 이미지 저장 (QR 카드 PNG)
 const shareHint = $('#shareHint');
+const sharedTop = $('#sharedTop'), btnSharedCta = $('#btnSharedCta'), btnSharedCtaBottom = $('#btnSharedCtaBottom');
+const thumbEmblem = $('#thumbEmblem'), resKicker = $('#resKicker');
 const shareFallback = $('#shareFallback');
 const shareTextOut = $('#shareTextOut');
 const snsInsta = $('#snsInsta');
@@ -1436,6 +1464,7 @@ let rafId = 0;
 let currentResult = null;      // 분석 숫자·인덱스만 (사진 픽셀 아님)
 let currentPersona = null;
 let activeTab = null;
+let sharedView = false;        // #r=… 공유받은 결과 화면인지 (사진 없음)
 let lastStep = -1;
 let toastTimer = 0;
 let isSampleMode = false;
@@ -1478,7 +1507,11 @@ function clearPhotoMemory(){
 }
 window.addEventListener('pagehide', clearPhotoMemory);
 window.addEventListener('beforeunload', clearPhotoMemory);
-window.addEventListener('pageshow', (e) => { if (e.persisted) resetToHome(); });
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  if (/^#r=/.test(location.hash || '')) { const r = parseShareHash(); if (r && showSharedResult(r)) return; }
+  resetToHome();
+});
 
 /* ════════════════ toast ════════════════ */
 function toast(msg, ms){
@@ -1504,6 +1537,8 @@ function resetToHome(){
   resetResultUI();
   resetFx();
   lastStep = -1;
+  if (sharedView || /^#r=/.test(location.hash || '')) clearShareHash();   // 공유 화면에서 나가면 해시 제거
+  applySharedUi(false);
   showScreen('home');
 }
 
@@ -1511,8 +1546,8 @@ function resetResultUI(){
   chooser.hidden = false;
   tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
   Object.values(panels).forEach(p => { p.hidden = true; p.classList.remove('show'); p.innerHTML = ''; });
+  btnShareLink.disabled = true;
   btnShareCard.disabled = true;
-  btnShareText.disabled = true;
   btnShareImg.disabled = true;
   shareFallback.hidden = true;
   shareTextOut.textContent = '';
@@ -1527,6 +1562,8 @@ $('#emblemSpiral').setAttribute('d', spiralPath(70, 70, 2.6, 50, Math.PI * 0.2))
 
 const SPIRAL_ROT = Math.PI * 0.86;
 spiralEl.setAttribute('d', spiralPath(214, 258, 3.4, 95, SPIRAL_ROT));
+const thumbEmblemSpiral = $('#thumbEmblemSpiral');
+if (thumbEmblemSpiral) thumbEmblemSpiral.setAttribute('d', spiralPath(52, 44, 3, 32, SPIRAL_ROT));
 
 const drawQueue = [];   // { el, L, dash, a, b }
 function registerDraw(el, a, b){
@@ -2067,7 +2104,7 @@ function renderMeasureCard(r){
     const m = r.m;
     mcBadge.textContent = '📐 MediaPipe 478점 정밀 측정 · 브라우저 내';
     mcBadge.classList.remove('is-canvas');
-    mcToggle.hidden = false;
+    mcToggle.hidden = !(r.lm && currentObjUrl);   // 공유받은 결과에는 사진이 없어 측정점 오버레이를 숨긴다
     const lift = (m.cornerLiftDeg >= 0 ? '+' : '−') + Math.abs(m.cornerLiftDeg).toFixed(1) + '°';
     const tilt = (m.cornerTiltDeg >= 0 ? '+' : '−') + Math.abs(m.cornerTiltDeg).toFixed(1) + '°';
     mcGrid.innerHTML = [
@@ -2164,7 +2201,7 @@ function openCrop(url){
   currentSourceUrl = url;           // 메모리 ObjectURL · 저장 안 함
   isSampleMode = false;
   currentResult = null; currentPersona = null; activeTab = null;
-  resetResultUI(); resetFx(); lastStep = -1;
+  resetResultUI(); applySharedUi(false); resetFx(); lastStep = -1;
   cropZoom = 1; cropTx = 0; cropTy = 0; cropNW = 0; cropNH = 0;
   cropReady = false; cropBusy = false;
   btnCropDone.disabled = true; btnCropDone.textContent = '이 영역으로 관상 보기';
@@ -2328,6 +2365,7 @@ function beginScan(url){
   currentObjUrl = url;
   currentResult = null; currentPersona = null; activeTab = null;
   resetResultUI();
+  applySharedUi(false);
   resetFx();
   lastStep = -1;
 
@@ -2601,8 +2639,8 @@ function selectTab(tab){
     p.classList.remove('show');
     if (on) { void p.offsetWidth; p.classList.add('show'); }
   });
+  btnShareLink.disabled = false;
   btnShareCard.disabled = false;
-  btnShareText.disabled = false;
   btnShareImg.disabled = false;
 }
 tabs.forEach(b => b.addEventListener('click', () => selectTab(b.dataset.tab)));
@@ -2660,6 +2698,208 @@ function shareSummary(){
     jobs: (p.jobs || []).map(j => j.title)
   };
 }
+
+/* ════════════════ 결과 바로보기 링크 (#r=…) — 사진 제외! ════════════════
+   결과 재현에 필요한 숫자만(유형 인덱스 · 제목 인덱스 · 대칭 % · 삼정 · 황금 근접도 · 5지표 ·
+   MediaPipe 정밀 측정 비율 6종/입꼬리)을 비트 단위로 묶어 URL-safe Base64로 담는다.
+   → 얼굴 사진·원본 이미지·ObjectURL·data:image 는 링크에 절대 들어가지 않는다.
+   → 링크 길이: MediaPipe 결과 약 59자(https://gwansang-lab.github.io/#r=<27자>), 보조 분석 약 44자.
+   형식(버전 1): ver4 | mode1 | reason1 | persona3 | title1 | symPct7 | golden6 | metrics30
+                [mp]  thirds 7×3 | eyeSpace10 | eyeOpen10 | noseLen10 | noseWidth10 | shape2 | lift(1+10) | tilt(1+10) | jaw10 | face10
+                [cv]  sam2 7 | sam3 7 */
+const SHARE_LINK_VERSION = 1;
+const SHARE_MOUTH_SHAPES = ['상승', '수평', '하강'];
+function gwB64UrlEncode(bytes){
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function gwB64UrlDecode(str){
+  const b64 = String(str).replace(/-/g, '+').replace(/_/g, '/');
+  const pad = (4 - (b64.length % 4)) % 4;
+  const bin = atob(b64 + '='.repeat(pad));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function gwBitWriter(){
+  const bytes = []; let cur = 0, nbits = 0;
+  return {
+    put(v, n){
+      for (let i = n - 1; i >= 0; i--) {
+        cur = (cur << 1) | ((v >> i) & 1); nbits++;
+        if (nbits === 8) { bytes.push(cur & 255); cur = 0; nbits = 0; }
+      }
+    },
+    bytes(){
+      if (nbits > 0) { bytes.push((cur << (8 - nbits)) & 255); cur = 0; nbits = 0; }
+      return bytes;
+    }
+  };
+}
+function gwBitReader(bytes){
+  let pos = 0;
+  const total = bytes.length * 8;
+  return {
+    get(n){ let v = 0; for (let i = 0; i < n; i++) { const bit = ((bytes[pos >> 3] || 0) >> (7 - (pos & 7))) & 1; v = (v << 1) | bit; pos++; } return v; },
+    left(){ return total - pos; }
+  };
+}
+/* 표시 문자열 그대로(소수 2자리 → 정수 100배)를 저장해 받은 화면의 수치가 100% 같게 한다 */
+function gwRatio2(num){ return clamp(Math.round(Number(Number(num).toFixed(2)) * 100), 0, 1023); }
+function resultToShareCode(r){
+  if (!r) return '';
+  const p = r.personaIdx;
+  if (!(p >= 0 && p < PERSONAS.length)) return '';
+  const isMp = r.mode === 'mp' && r.m && r.m.thirds && r.m.thirds.length === 3;
+  if (!isMp && !r.sam) return '';
+  const w = gwBitWriter();
+  w.put(SHARE_LINK_VERSION & 15, 4);
+  w.put(isMp ? 1 : 0, 1);
+  w.put(!isMp && r.reason === 'noface' ? 1 : 0, 1);
+  w.put(p, 3);
+  w.put(r.titleIdx ? 1 : 0, 1);
+  w.put(clamp(Math.round(r.symPct), 0, 127), 7);
+  w.put(clamp(Math.round(Number(fmt2(r.golden)) * 100), 60, 98) - 60, 6);
+  const mt = (r.metrics || []).slice(0, 5);
+  if (mt.length !== 5) return '';
+  mt.forEach(v => w.put(clamp(Math.round(v) - 42, 0, 63), 6));
+  if (isMp) {
+    const m = r.m;
+    m.thirds.forEach(v => w.put(clamp(Math.round(v), 0, 100), 7));
+    w.put(gwRatio2(m.eyeSpaceRatio), 10);
+    w.put(gwRatio2(m.eyeOpenRatio), 10);
+    w.put(gwRatio2(m.noseLenRatio), 10);
+    w.put(gwRatio2(m.noseWidthRatio), 10);
+    w.put(Math.max(0, SHARE_MOUTH_SHAPES.indexOf(m.mouthShape)), 2);
+    const putDeg = (deg) => {
+      w.put(deg < 0 ? 1 : 0, 1);
+      w.put(clamp(Math.round(Number(Math.abs(deg).toFixed(1)) * 10), 0, 1023), 10);
+    };
+    putDeg(m.cornerLiftDeg); putDeg(m.cornerTiltDeg);
+    w.put(gwRatio2(m.jawRatio), 10);
+    w.put(gwRatio2(m.faceRatio), 10);
+  } else {
+    /* 보조 분석: 삼정 문구 '1 : x : y' 복원용 (0.55~1.45 → 55~145, 55를 빼고 7비트) */
+    const parts = String(r.sam || '').split(':').map(s => Number(s.trim()));
+    const s2 = clamp(Math.round(Number(fmt2(parts[1] || 1)) * 100), 55, 145) - 55;
+    const s3 = clamp(Math.round(Number(fmt2(parts[2] || 1)) * 100), 55, 145) - 55;
+    w.put(s2, 7); w.put(s3, 7);
+  }
+  return gwB64UrlEncode(w.bytes());
+}
+function shareCodeToResult(code){
+  try {
+    if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{8,200}$/.test(code)) return null;
+    const bytes = gwB64UrlDecode(code);
+    const rd = gwBitReader(bytes);
+    if (rd.get(4) !== SHARE_LINK_VERSION) return null;
+    const isMp = rd.get(1) === 1;
+    const reasonBit = rd.get(1);
+    if (bytes.length !== (isMp ? 20 : 9)) return null;      // 손상·잘림 거부
+    const personaIdx = rd.get(3); if (personaIdx >= PERSONAS.length) return null;
+    const titleIdx = rd.get(1);
+    const symPct = rd.get(7); if (symPct < 40 || symPct > 100) return null;
+    const golden = (rd.get(6) + 60) / 100;
+    const metrics = [];
+    for (let i = 0; i < 5; i++) { const v = rd.get(6) + 42; if (v > 98) return null; metrics.push(v); }
+    if (isMp) {
+      const th = [rd.get(7), rd.get(7), rd.get(7)];
+      if (th.some(v => v > 100)) return null;
+      const eSpace = rd.get(10) / 100, eOpen = rd.get(10) / 100, nLen = rd.get(10) / 100, nWid = rd.get(10) / 100;
+      const shp = rd.get(2); if (shp > 2) return null;
+      const lift = (rd.get(1) ? -1 : 1) * (rd.get(10) / 10);
+      const tilt = (rd.get(1) ? -1 : 1) * (rd.get(10) / 10);
+      const jaw = rd.get(10) / 100, face = rd.get(10) / 100;
+      if (rd.left() !== 2 || rd.get(2) !== 0) return null;   // 남는 비트는 0 패딩만
+      return {
+        mode: 'mp', reason: '', symPct, sam: th.join(' : '), golden,
+        personaIdx, titleIdx, metrics,
+        m: { thirds: th, symPct, eyeSpaceRatio: eSpace, eyeOpenRatio: eOpen, noseLenRatio: nLen, noseWidthRatio: nWid,
+             mouthShape: SHARE_MOUTH_SHAPES[shp], cornerLiftDeg: lift, cornerTiltDeg: tilt, jawRatio: jaw, faceRatio: face }
+      };
+    }
+    const s2 = rd.get(7) + 55, s3 = rd.get(7) + 55;
+    if (s2 > 145 || s3 > 145) return null;
+    if (rd.left() !== 5 || rd.get(5) !== 0) return null;
+    return {
+      mode: 'canvas', reason: reasonBit ? 'noface' : 'load', symPct,
+      sam: '1 : ' + (s2 / 100).toFixed(2) + ' : ' + (s3 / 100).toFixed(2), golden,
+      personaIdx, titleIdx, metrics
+    };
+  } catch (_) { return null; }
+}
+function buildShareCode(){ return currentResult ? resultToShareCode(currentResult) : ''; }
+
+/* ════════════════ 공유받은 결과 화면 (#r=…) ════════════════ */
+function applySharedUi(on){
+  const sh = !!on;
+  sharedView = sh;
+  if (!screens.result) return;
+  screens.result.classList.toggle('is-shared', sh);
+  if (sharedTop) sharedTop.hidden = !sh;
+  if (btnSharedCtaBottom) btnSharedCtaBottom.hidden = !sh;
+  if (thumbEmblem) thumbEmblem.hidden = !sh;
+  if (thumbImg) thumbImg.style.display = sh ? 'none' : '';
+  if (resKicker) resKicker.textContent = (sh ? 'SHARED RESULT' : 'SCAN COMPLETE') + ' · 黃金比例 1:1.618';
+  if (btnResetTop) btnResetTop.textContent = sh ? '홈으로' : '다시 하기';
+}
+function clearShareHash(){
+  try { history.replaceState(null, '', location.pathname + location.search); }
+  catch (_) { try { location.hash = ''; } catch (__) {} }
+}
+function parseShareHash(){
+  const h = String(location.hash || '');
+  const m = h.match(/^#r=(.+)$/);
+  if (!m) return null;
+  let code = m[1];
+  try { code = decodeURIComponent(code); } catch (_) { return null; }
+  return shareCodeToResult(code);
+}
+function showSharedResult(r){
+  if (!r) return false;
+  const p = PERSONAS[r.personaIdx];
+  if (!p) return false;
+  scanToken++;
+  if (pendingMeasure) { pendingMeasure.cancelled = true; pendingMeasure = null; }
+  scanSettling = false;
+  clearPhotoMemory();
+  hideToast();
+  currentResult = r; currentPersona = p;
+  resetResultUI();
+  resetFx();
+  activeTab = null;
+  try { thumbImg.removeAttribute('src'); } catch (_) {}
+  renderResult();
+  applySharedUi(true);
+  selectTab('future');
+  showScreen('result');
+  return true;
+}
+function goHomeFromShared(){
+  clearShareHash();
+  resetToHome();          // sharedView면 resetToHome이 해시 정리 + applySharedUi(false)까지 한다
+  applySharedUi(false);
+  showScreen('home');
+}
+function bootShareHash(){
+  const h = String(location.hash || '');
+  if (!/^#r=/.test(h)) return;
+  const r = parseShareHash();
+  if (r && showSharedResult(r)) return;
+  clearShareHash();       // 손상되거나 잘못된 #r=… → 홈 화면 그대로(에러 없음)
+}
+if (btnSharedCta) btnSharedCta.addEventListener('click', goHomeFromShared);
+if (btnSharedCtaBottom) btnSharedCtaBottom.addEventListener('click', goHomeFromShared);
+window.addEventListener('hashchange', () => {
+  const h = String(location.hash || '');
+  if (/^#r=/.test(h)) {
+    const r = parseShareHash();
+    if (r && showSharedResult(r)) return;
+    clearShareHash();
+  }
+  if (sharedView) resetToHome();
+});
 
 /* ════════════════ QR 코드 (브라우저 안에서 로컬 생성 · 외부 요청 0) ════════════════
    공유 카드 오른쪽 아래 QR은 위 <script>의 qrcode-generator(MIT)로 이 기기 안에서만 그린다.
@@ -2874,30 +3114,52 @@ function buildShareCard(){
 function hideToast(){ clearTimeout(toastTimer); toastEl.classList.remove('on'); }
 
 /* ════════════════ 공유 (무저장 · 외부 전송 0) ════════════════
-   · 📤 결과 카드 공유(메인) — 안드로이드 카톡은 navigator.share({ files, text })에서 text를 버리고 사진만 받는다.
+   · 🔗 결과 링크 공유(메인 · gold) — 내 결과 숫자만 담은 #r=… 바로보기 링크를
+     navigator.share({ title, text })로 1탭 전송한다(url 파라미터 제외 → 링크 1번, 사진 0).
+     미지원·실패 → 문구+링크 클립보드 복사 + 토스트 안내.
+   · 🖼️ 결과 카드 공유(보조 · ghost) — 안드로이드 카톡은 navigator.share({ files, text })에서 text를 버리고 사진만 받는다.
      그래서 클릭하자마자(사용자 제스처 안에서) 문구+링크(URL 1회)를 클립보드에 먼저 복사해 두고,
      결과 카드 PNG(얼굴·황금비율 오버레이·3탭 결과·QR)를 navigator.share({ files:[png], text })로 넘긴다.
      사진을 보낸 뒤 카톡 입력창을 길게 눌러 붙여넣으면 링크까지 함께 간다.
      · 파일 공유 미지원·실패 → title·text만으로 공유(링크 1번).
      · 공유 시트를 못 쓰거나 실패하면 문구+URL을 클립보드에 복사하고 상자에 보여 준다.
-   · 🔗 링크·문구만 공유(보조) — navigator.share({ title, text }) (url 파라미터 없음 → 링크 1번).
-     클릭 가능한 링크 + og_cover 미리보기 카드가 1탭에 간다. 미지원·실패 → 클립보드 폴백.
-   · 🖼️ 결과 카드 이미지 저장 — QR·CTA가 박힌 1080×1350 PNG 저장. */
-function shareText(){
+   · 📥 결과 카드 이미지 저장 — QR·CTA가 박힌 1080×1350 PNG 저장. */
+function shareResultLines(){
   const s = shareSummary();
-  if (!s) return '';
+  if (!s) return null;
   const fa = s.persona.facade, hi = s.persona.hidden;
   /* 미래·성격·직업 3가지 결과를 모두 담아 공유한다. */
-  const lines = [
+  return [
     '내 황금비율 AI 관상 결과 ✨',
     '👑 미래: ' + s.future.name + ' — ' + s.future.modern,
     '🧠 성격: 겉 ' + fa.code + ' ' + fa.label + ' · 속 ' + hi.code + ' ' + hi.label,
     '💼 직업: ' + s.jobs.join(' · ')
   ];
-  /* 공개 웹(http/https)에서는 마지막 줄에 링크를 붙여 친구가 바로 눌러 볼 수 있게 한다. */
+}
+/* 결과 카드(사진)·기본 공유 문구 — 마지막 줄에 홈 주소(https://…/) 1회 */
+function shareText(){
+  const lines = shareResultLines();
+  if (!lines) return '';
   const site = siteLabel();
   lines.push('');
   if (site) { lines.push('너도 4초 만에 무료로 봐봐 👇'); lines.push('https://' + site + '/'); }
+  else lines.push('너도 4초 만에 무료로 봐봐!');
+  return lines.join('\n');
+}
+/* 결과 바로보기 링크 — 내 결과 숫자(#r=…)만 담고 사진은 담지 않는다 */
+function shareLinkUrl(code){
+  const c = code === undefined ? buildShareCode() : code;
+  const site = siteLabel();
+  if (!site || !c) return '';
+  return 'https://' + site + '/#r=' + c;
+}
+/* 결과 링크 공유 문구 — 마지막 줄에 #r=… 링크 정확히 1회(다른 https:// 없음) */
+function shareLinkText(){
+  const lines = shareResultLines();
+  if (!lines) return '';
+  const link = shareLinkUrl();
+  lines.push('');
+  if (link) { lines.push('내 결과 바로보기 👇'); lines.push(link); }
   else lines.push('너도 4초 만에 무료로 봐봐!');
   return lines.join('\n');
 }
@@ -2938,20 +3200,20 @@ async function copyShareText(txt){
 }
 /* Web Share API를 못 쓰거나 공유가 실패했을 때: 문구+링크를 복사하고 상자에 그대로 보여 준다.
    앱 화면처럼 복사가 막힌 곳은 글자를 선택해 두어 길게 눌러 복사할 수 있게 한다. */
-async function shareLinkFallback(){
-  const text = shareText();
+async function shareLinkFallback(textArg){
+  const text = textArg || shareText();
   const copied = await copyShareText(text);
   hideShareHint();
   shareTextOut.textContent = text;
   shareFallback.hidden = false;
   if (!copied) selectShareText();
-  toast(copied ? '결과 + 링크 복사 완료! 카톡에 붙여넣기하세요'
+  toast(copied ? '결과 링크 복사 완료! 카톡에 붙여넣기하세요'
                : '복사가 막혀 있어요! 아래 문구를 길게 눌러 복사해 주세요');
   return copied;
 }
 /* 결과 카드 공유 직후 안내 — 복사해 둔 문구+링크를 사진과 함께 보내도록 버튼 아래 상시 안내 + 토스트 */
 const SHARE_HINT_COPIED = '📋 <b>문구+링크 복사됨!</b> 카톡에 사진 보낸 뒤 입력창을 길게 눌러 붙여넣기 하면 링크도 같이 가요';
-const SHARE_HINT_NOCOPY = '📋 카드 사진만 전송돼요. 링크는 <b>‘🔗 링크·문구만 공유’</b> 버튼으로 보내면 눌러서 바로 들어와요';
+const SHARE_HINT_NOCOPY = '📋 카드 사진만 전송돼요. 링크는 <b>‘🔗 결과 링크 공유’</b> 버튼으로 보내면 눌러서 바로 들어와요';
 function hideShareHint(){ if (shareHint) { shareHint.hidden = true; shareHint.innerHTML = ''; } }
 function showShareHint(html){ if (shareHint) { shareHint.innerHTML = html; shareHint.hidden = false; } }
 function afterCardShare(copied, mode){
@@ -2960,7 +3222,7 @@ function afterCardShare(copied, mode){
     toast('문구+링크 복사됨! 사진 보낸 뒤 붙여넣기 하면 링크도 같이 가요', 4200);
   } else {
     showShareHint(SHARE_HINT_NOCOPY);
-    toast(mode === 'files' ? '카드 사진을 보냈어요 · 링크는 ‘링크·문구만 공유’로 보내세요' : '결과를 공유했어요', 3600);
+    toast(mode === 'files' ? '카드 사진을 보냈어요 · 링크는 ‘결과 링크 공유’로 보내세요' : '결과를 공유했어요', 3600);
   }
 }
 /* 결과 카드 PNG(1080×1350)를 Web Share API files용 PNG File로 만든다. 실패하면 null. */
@@ -3023,30 +3285,32 @@ async function shareCard(){
   await shareLinkFallback();
   return 'fallback';
 }
+/* 🖼️ 결과 카드 공유(보조) — 얼굴 사진+QR 카드 PNG + 문구·링크 자동 복사 (기존 동작 유지) */
 btnShareCard.addEventListener('click', shareCard);
 
-/* 🔗 링크·문구만 공유 — 클릭 가능한 링크 + og_cover 미리보기 카드가 1탭에 간다. url 파라미터 제외 → 링크 1번. */
-async function shareTextOnly(){
+/* 🔗 결과 링크 공유(메인) — 내 결과(#r=…) 링크를 문구와 함께 1탭에 보낸다.
+   · navigator.share({ title, text }) — url 파라미터 없음 · text 안에 링크 정확히 1회(URL 중복 0건)
+   · 미지원·실패 → 문구+링크 클립보드 복사 + 토스트 안내 */
+async function shareLinkOnly(){
   if (!currentPersona || !currentResult) return 'none';
-  const text = shareText();   // 공개 주소(https://…)는 이 문구 안에 정확히 1번 들어 있다
+  const text = shareLinkText();
   hideShareHint();
   shareFallback.hidden = true;
-  if (typeof navigator.share === 'function') {
+  if (text && typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: SHARE_TITLE, text });
       hideToast();
-      return 'text';
+      return 'shared';
     } catch (err) {
       if (err && err.name === 'AbortError') { hideToast(); return 'aborted'; }
     }
   }
-  // Web Share 미지원(PC·WebView)·실패 → 문구 + 링크 클립보드 복사 폴백
-  await shareLinkFallback();
+  await shareLinkFallback(text);
   return 'fallback';
 }
-btnShareText.addEventListener('click', shareTextOnly);
+btnShareLink.addEventListener('click', shareLinkOnly);
 
-/* 🖼️ 결과 카드 이미지 저장 — QR·CTA가 박힌 1080×1350 PNG (미래·성격·직업 3탭 통합) */
+/* 📥 결과 카드 이미지 저장 — QR·CTA가 박힌 1080×1350 PNG (미래·성격·직업 3탭 통합) */
 btnShareImg.addEventListener('click', () => {
   if (!currentPersona || !currentResult) return;
   try {
@@ -3634,10 +3898,10 @@ window.__gw = {
       overlayLines: lmOverlay ? lmOverlay.querySelectorAll('.lm-line').length : 0
     },
     measure: currentResult && currentResult.m ? {
-      thirds: currentResult.m.thirds.map(v => +v.toFixed(1)), symPct: currentResult.m.symPct, symDev: +currentResult.m.symDev.toFixed(4),
-      eyeSpaceRatio: +currentResult.m.eyeSpaceRatio.toFixed(3), eyeOpenRatio: +currentResult.m.eyeOpenRatio.toFixed(3), eyeWidthRatio: +currentResult.m.eyeWidthRatio.toFixed(3),
+      thirds: currentResult.m.thirds.map(v => +Number(v).toFixed(1)), symPct: currentResult.m.symPct, symDev: currentResult.m.symDev != null ? +currentResult.m.symDev.toFixed(4) : null,
+      eyeSpaceRatio: +currentResult.m.eyeSpaceRatio.toFixed(3), eyeOpenRatio: +currentResult.m.eyeOpenRatio.toFixed(3), eyeWidthRatio: currentResult.m.eyeWidthRatio != null ? +currentResult.m.eyeWidthRatio.toFixed(3) : null,
       noseLenRatio: +currentResult.m.noseLenRatio.toFixed(3), noseWidthRatio: +currentResult.m.noseWidthRatio.toFixed(3),
-      mouthRatio: +currentResult.m.mouthRatio.toFixed(3), cornerLiftDeg: +currentResult.m.cornerLiftDeg.toFixed(2), cornerTiltDeg: +currentResult.m.cornerTiltDeg.toFixed(2), mouthShape: currentResult.m.mouthShape,
+      mouthRatio: currentResult.m.mouthRatio != null ? +currentResult.m.mouthRatio.toFixed(3) : null, cornerLiftDeg: +currentResult.m.cornerLiftDeg.toFixed(2), cornerTiltDeg: +currentResult.m.cornerTiltDeg.toFixed(2), mouthShape: currentResult.m.mouthShape,
       jawRatio: +currentResult.m.jawRatio.toFixed(3), faceRatio: +currentResult.m.faceRatio.toFixed(3)
     } : null,
     measureCard: {
@@ -3651,11 +3915,23 @@ window.__gw = {
     criteriaOpen: isCriteriaOpen(),
     analysisCanvas: [analysisCanvas.width, analysisCanvas.height],
     shareCanvas: [shareCanvas.width, shareCanvas.height],
-    share: { url: shareUrl(), cardDisabled: btnShareCard.disabled, textDisabled: btnShareText.disabled, imgDisabled: btnShareImg.disabled,
-             cardLabel: btnShareCard.textContent.replace(/\s+/g, ' ').trim(), textLabel: btnShareText.textContent.replace(/\s+/g, ' ').trim(),
+    share: { url: shareUrl(), linkUrl: shareLinkUrl(), cardDisabled: btnShareCard.disabled, linkDisabled: btnShareLink.disabled, imgDisabled: btnShareImg.disabled,
+             cardLabel: btnShareCard.textContent.replace(/\s+/g, ' ').trim(), linkLabel: btnShareLink.textContent.replace(/\s+/g, ' ').trim(),
              imgLabel: btnShareImg.textContent.replace(/\s+/g, ' ').trim(),
              hintHidden: shareHint.hidden, hintText: shareHint.textContent },
     shareText: () => shareText(),
+    shareLinkText: () => shareLinkText(),
+    shareCode: () => buildShareCode(),
+    shared: {
+      on: sharedView, hash: location.hash,
+      topShown: !!(sharedTop && !sharedTop.hidden && sharedTop.getBoundingClientRect().height > 0),
+      badge: sharedTop && sharedTop.querySelector('.shared-badge') ? sharedTop.querySelector('.shared-badge').textContent.replace(/\s+/g, ' ').trim() : '',
+      cta: btnSharedCta ? btnSharedCta.textContent.replace(/\s+/g, ' ').trim() : '',
+      bottomCtaShown: !!(btnSharedCtaBottom && !btnSharedCtaBottom.hidden && btnSharedCtaBottom.getBoundingClientRect().height > 0),
+      emblemShown: !!(thumbEmblem && !thumbEmblem.hidden && thumbEmblem.getBoundingClientRect().height > 0),
+      thumbShown: !!(thumbImg && getComputedStyle(thumbImg).display !== 'none'),
+      kicker: resKicker ? resKicker.textContent : ''
+    },
     qr: lastQrInfo ? Object.assign({}, lastQrInfo) : null,
     board: { demo: board.demo, loading: board.loading, sort: board.sort, count: board.posts.length, err: board.err, liked: likedIds().length,
       top3: boardTopList().map(p => ({ id: p.id, text: p.text.slice(0, 24), likes: boardLikeCount(p) })) },
@@ -3670,6 +3946,9 @@ window.__gw = {
         loaded: !!(s.img.complete && s.img.naturalWidth > 0), nw: s.img.naturalWidth, nh: s.img.naturalHeight })) }))
   })
 };
+
+/* ════════════════ 시작: 주소에 #r=…가 있으면 홈을 건너뛰고 공유받은 결과를 바로 그린다 ════════════════ */
+bootShareHash();
 
 })();
 </script>
