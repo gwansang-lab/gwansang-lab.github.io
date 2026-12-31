@@ -128,8 +128,11 @@ button{font-family:inherit;}
 .btn.ghost{background:rgba(212,175,99,.06);color:var(--gold-2);border:1px solid var(--gold-line-2);}
 .btn small{font-weight:600;font-size:11.5px;opacity:.72;letter-spacing:.02em;}
 .btn .btn-em{font-size:18px;line-height:1;flex:0 0 auto;}
-.btn-share-link small{opacity:.82;}
+.btn-share-card small{opacity:.82;}
+.btn-share-text small{white-space:nowrap;}
 .btn-share-img small{white-space:nowrap;}
+.share-hint{margin:0;padding:9px 12px;border:1px solid rgba(212,175,99,.38);border-radius:12px;background:rgba(212,175,99,.09);font-size:12px;line-height:1.55;color:var(--ink-2);word-break:keep-all;text-align:left;}
+.share-hint b{color:var(--gold-2);font-weight:700;}
 label.btn{cursor:pointer;}
 #fileInput{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;}
 
@@ -889,10 +892,15 @@ body.sheet-open{overflow:hidden;}
     </div>
 
     <div class="res-actions">
-      <button class="btn gold btn-share-link" id="btnShareLink" type="button" data-share="link" disabled>
-        <span class="btn-em" aria-hidden="true">🔗</span>
-        결과 + 링크 공유 <small>사진+링크 함께</small>
+      <button class="btn gold btn-share-card" id="btnShareCard" type="button" data-share="card" disabled>
+        <span class="btn-em" aria-hidden="true">📤</span>
+        결과 카드 공유 <small>사진 전송 · 문구+링크 복사</small>
       </button>
+      <button class="btn ghost btn-share-text" id="btnShareText" type="button" data-share="text" disabled>
+        <span class="btn-em" aria-hidden="true">🔗</span>
+        링크·문구만 공유 <small>클릭 링크 1탭</small>
+      </button>
+      <p class="share-hint" id="shareHint" role="status" aria-live="polite" hidden></p>
       <button class="btn ghost btn-share-img" id="btnShareImg" type="button" data-share="img" disabled>
         <span class="btn-em" aria-hidden="true">🖼️</span>
         결과 카드 이미지 저장 <small>PNG 1080×1350 · QR</small>
@@ -900,7 +908,7 @@ body.sheet-open{overflow:hidden;}
       <div class="share-fallback" id="shareFallback" hidden>
         <p class="share-fallback-cap">공유 문구 + 링크 <span>길게 눌러 복사</span></p>
         <p class="share-fallback-text" id="shareTextOut" tabindex="0"></p>
-        <p class="share-fallback-note" id="shareFallbackNote">📷 결과 카드 사진(얼굴·결과·QR)은 바로 위 <b>‘결과 카드 이미지 저장’</b> 버튼으로 받아 카톡에 사진과 함께 보내세요.</p>
+        <p class="share-fallback-note" id="shareFallbackNote">📷 결과 카드 사진은 <b>‘결과 카드 공유’</b> 또는 <b>‘결과 카드 이미지 저장’</b> 버튼으로 받아 보내고, 위 문구를 길게 눌러 붙여넣으면 링크도 함께 전해져요.</p>
       </div>
       <div class="sns-row" aria-label="인스타그램·스레드 바로가기">
         <a class="sns-btn is-empty" id="snsInsta" data-sns="instagram" role="button" tabindex="0" aria-disabled="true"><span class="sns-em" aria-hidden="true">📸</span> 인스타그램</a>
@@ -1376,8 +1384,10 @@ const btnSample = $('#btnSample');
 const btnCancel = $('#btnCancel');
 const btnResetTop = $('#btnResetTop');
 const btnResetBottom = $('#btnResetBottom');
-const btnShareLink = $('#btnShareLink');   // 🔗 결과 + 링크 공유 (메인)
-const btnShareImg = $('#btnShareImg');     // 🖼️ 결과 카드 이미지 저장 (보조 · QR 카드 PNG)
+const btnShareCard = $('#btnShareCard');   // 📤 결과 카드 공유 (메인 · 사진 전송 + 문구·링크 자동 복사)
+const btnShareText = $('#btnShareText');   // 🔗 링크·문구만 공유 (보조 · 클릭 링크 1탭)
+const btnShareImg = $('#btnShareImg');     // 🖼️ 결과 카드 이미지 저장 (QR 카드 PNG)
+const shareHint = $('#shareHint');
 const shareFallback = $('#shareFallback');
 const shareTextOut = $('#shareTextOut');
 const snsInsta = $('#snsInsta');
@@ -1471,11 +1481,11 @@ window.addEventListener('beforeunload', clearPhotoMemory);
 window.addEventListener('pageshow', (e) => { if (e.persisted) resetToHome(); });
 
 /* ════════════════ toast ════════════════ */
-function toast(msg){
+function toast(msg, ms){
   toastEl.textContent = msg;
   toastEl.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2600);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms || 2600);
 }
 
 /* ════════════════ screens ════════════════ */
@@ -1501,10 +1511,12 @@ function resetResultUI(){
   chooser.hidden = false;
   tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
   Object.values(panels).forEach(p => { p.hidden = true; p.classList.remove('show'); p.innerHTML = ''; });
-  btnShareLink.disabled = true;
+  btnShareCard.disabled = true;
+  btnShareText.disabled = true;
   btnShareImg.disabled = true;
   shareFallback.hidden = true;
   shareTextOut.textContent = '';
+  hideShareHint();
   resName.textContent = '—';
   stSym.textContent = '—'; stSam.textContent = '—'; stGold.textContent = '—';
   resetMeasureCard();
@@ -2589,7 +2601,8 @@ function selectTab(tab){
     p.classList.remove('show');
     if (on) { void p.offsetWidth; p.classList.add('show'); }
   });
-  btnShareLink.disabled = false;
+  btnShareCard.disabled = false;
+  btnShareText.disabled = false;
   btnShareImg.disabled = false;
 }
 tabs.forEach(b => b.addEventListener('click', () => selectTab(b.dataset.tab)));
@@ -2861,11 +2874,14 @@ function buildShareCard(){
 function hideToast(){ clearTimeout(toastTimer); toastEl.classList.remove('on'); }
 
 /* ════════════════ 공유 (무저장 · 외부 전송 0) ════════════════
-   · 🔗 결과 + 링크 공유 — 결과 카드 PNG(얼굴·황금비율 오버레이·3탭 결과·QR)를 만들어
-     navigator.share({ files: [png], text })로 문구와 함께 넘긴다. 링크는 text 안에 정확히 1번.
-     (url 파라미터를 따로 넘기지 않는다 — 안드로이드·카톡에서 링크가 두 번 붙거나 이미지를 버리던 문제)
+   · 📤 결과 카드 공유(메인) — 안드로이드 카톡은 navigator.share({ files, text })에서 text를 버리고 사진만 받는다.
+     그래서 클릭하자마자(사용자 제스처 안에서) 문구+링크(URL 1회)를 클립보드에 먼저 복사해 두고,
+     결과 카드 PNG(얼굴·황금비율 오버레이·3탭 결과·QR)를 navigator.share({ files:[png], text })로 넘긴다.
+     사진을 보낸 뒤 카톡 입력창을 길게 눌러 붙여넣으면 링크까지 함께 간다.
      · 파일 공유 미지원·실패 → title·text만으로 공유(링크 1번).
      · 공유 시트를 못 쓰거나 실패하면 문구+URL을 클립보드에 복사하고 상자에 보여 준다.
+   · 🔗 링크·문구만 공유(보조) — navigator.share({ title, text }) (url 파라미터 없음 → 링크 1번).
+     클릭 가능한 링크 + og_cover 미리보기 카드가 1탭에 간다. 미지원·실패 → 클립보드 폴백.
    · 🖼️ 결과 카드 이미지 저장 — QR·CTA가 박힌 1080×1350 PNG 저장. */
 function shareText(){
   const s = shareSummary();
@@ -2925,12 +2941,27 @@ async function copyShareText(txt){
 async function shareLinkFallback(){
   const text = shareText();
   const copied = await copyShareText(text);
+  hideShareHint();
   shareTextOut.textContent = text;
   shareFallback.hidden = false;
   if (!copied) selectShareText();
   toast(copied ? '결과 + 링크 복사 완료! 카톡에 붙여넣기하세요'
                : '복사가 막혀 있어요! 아래 문구를 길게 눌러 복사해 주세요');
   return copied;
+}
+/* 결과 카드 공유 직후 안내 — 복사해 둔 문구+링크를 사진과 함께 보내도록 버튼 아래 상시 안내 + 토스트 */
+const SHARE_HINT_COPIED = '📋 <b>문구+링크 복사됨!</b> 카톡에 사진 보낸 뒤 입력창을 길게 눌러 붙여넣기 하면 링크도 같이 가요';
+const SHARE_HINT_NOCOPY = '📋 카드 사진만 전송돼요. 링크는 <b>‘🔗 링크·문구만 공유’</b> 버튼으로 보내면 눌러서 바로 들어와요';
+function hideShareHint(){ if (shareHint) { shareHint.hidden = true; shareHint.innerHTML = ''; } }
+function showShareHint(html){ if (shareHint) { shareHint.innerHTML = html; shareHint.hidden = false; } }
+function afterCardShare(copied, mode){
+  if (copied) {
+    showShareHint(SHARE_HINT_COPIED);
+    toast('문구+링크 복사됨! 사진 보낸 뒤 붙여넣기 하면 링크도 같이 가요', 4200);
+  } else {
+    showShareHint(SHARE_HINT_NOCOPY);
+    toast(mode === 'files' ? '카드 사진을 보냈어요 · 링크는 ‘링크·문구만 공유’로 보내세요' : '결과를 공유했어요', 3600);
+  }
 }
 /* 결과 카드 PNG(1080×1350)를 Web Share API files용 PNG File로 만든다. 실패하면 null. */
 function buildShareCardFile(){
@@ -2958,35 +2989,62 @@ function canShareFiles(file){
   try { return !!file && typeof navigator.canShare === 'function' && !!navigator.canShare({ files: [file] }); }
   catch (_) { return false; }
 }
-async function shareLink(){
-  if (!currentPersona || !currentResult) return false;
+async function shareCard(){
+  if (!currentPersona || !currentResult) return 'none';
   const text = shareText();   // 공개 주소(https://…)는 이 문구 안에 정확히 1번 들어 있다
-  if (typeof navigator.share === 'function') {
-    // 1) 결과 카드 PNG + 문구(링크 1회) — url 파라미터 없이 files와 text만 넘긴다
-    const file = await buildShareCardFile();
-    if (canShareFiles(file)) {
-      try {
-        await navigator.share({ files: [file], text });
-        hideToast();
-        return true;
-      } catch (err) {
-        if (err && err.name === 'AbortError') { hideToast(); return false; }   // 사용자가 공유창을 닫음
-        /* 파일 공유가 거부·실패하면 아래 2) 텍스트 공유로 이어 간다 */
-      }
+  /* 0) 사용자 제스처 안에서 즉시 문구+링크를 클립보드에 복사 시작 (await 하지 않아 제스처가 유지된다) */
+  const copyPromise = copyShareText(text);
+  hideShareHint();
+  shareFallback.hidden = true;
+  /* 1) 결과 카드 PNG + 문구(링크 1회) — url 파라미터 없이 files와 text만 넘긴다 */
+  const file = await buildShareCardFile();
+  const copied = await copyPromise;
+  if (typeof navigator.share === 'function' && canShareFiles(file)) {
+    try {
+      await navigator.share({ files: [file], text });
+      afterCardShare(copied, 'files');
+      return 'files';
+    } catch (err) {
+      if (err && err.name === 'AbortError') { hideToast(); return 'aborted'; }   // 사용자가 공유창을 닫음
+      /* 파일 공유가 거부·실패하면 아래 2) 텍스트 공유로 이어 간다 */
     }
-    // 2) 파일 공유 미지원·실패 → 문구 + 링크 1회 (url 파라미터를 따로 넘기지 않는다 → 링크가 두 번 붙지 않음)
+  }
+  // 2) 파일 공유 미지원·실패 → 문구 + 링크 1회 (url 파라미터를 따로 넘기지 않는다 → 링크가 두 번 붙지 않음)
+  if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: SHARE_TITLE, text });
-      hideToast();
-      return true;
+      afterCardShare(copied, 'text');
+      return 'text';
     } catch (err) {
-      if (err && err.name === 'AbortError') { hideToast(); return false; }
+      if (err && err.name === 'AbortError') { hideToast(); return 'aborted'; }
     }
   }
   // 3) 미지원(WebView·PC)·실패 → 문구 + 링크 클립보드 복사 + 카드 이미지 저장 안내(상자 안 문구)
-  return shareLinkFallback();
+  await shareLinkFallback();
+  return 'fallback';
 }
-btnShareLink.addEventListener('click', shareLink);
+btnShareCard.addEventListener('click', shareCard);
+
+/* 🔗 링크·문구만 공유 — 클릭 가능한 링크 + og_cover 미리보기 카드가 1탭에 간다. url 파라미터 제외 → 링크 1번. */
+async function shareTextOnly(){
+  if (!currentPersona || !currentResult) return 'none';
+  const text = shareText();   // 공개 주소(https://…)는 이 문구 안에 정확히 1번 들어 있다
+  hideShareHint();
+  shareFallback.hidden = true;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: SHARE_TITLE, text });
+      hideToast();
+      return 'text';
+    } catch (err) {
+      if (err && err.name === 'AbortError') { hideToast(); return 'aborted'; }
+    }
+  }
+  // Web Share 미지원(PC·WebView)·실패 → 문구 + 링크 클립보드 복사 폴백
+  await shareLinkFallback();
+  return 'fallback';
+}
+btnShareText.addEventListener('click', shareTextOnly);
 
 /* 🖼️ 결과 카드 이미지 저장 — QR·CTA가 박힌 1080×1350 PNG (미래·성격·직업 3탭 통합) */
 btnShareImg.addEventListener('click', () => {
@@ -3593,8 +3651,11 @@ window.__gw = {
     criteriaOpen: isCriteriaOpen(),
     analysisCanvas: [analysisCanvas.width, analysisCanvas.height],
     shareCanvas: [shareCanvas.width, shareCanvas.height],
-    share: { url: shareUrl(), linkDisabled: btnShareLink.disabled, imgDisabled: btnShareImg.disabled,
-             linkLabel: btnShareLink.textContent.replace(/\s+/g, ' ').trim(), imgLabel: btnShareImg.textContent.replace(/\s+/g, ' ').trim() },
+    share: { url: shareUrl(), cardDisabled: btnShareCard.disabled, textDisabled: btnShareText.disabled, imgDisabled: btnShareImg.disabled,
+             cardLabel: btnShareCard.textContent.replace(/\s+/g, ' ').trim(), textLabel: btnShareText.textContent.replace(/\s+/g, ' ').trim(),
+             imgLabel: btnShareImg.textContent.replace(/\s+/g, ' ').trim(),
+             hintHidden: shareHint.hidden, hintText: shareHint.textContent },
+    shareText: () => shareText(),
     qr: lastQrInfo ? Object.assign({}, lastQrInfo) : null,
     board: { demo: board.demo, loading: board.loading, sort: board.sort, count: board.posts.length, err: board.err, liked: likedIds().length,
       top3: boardTopList().map(p => ({ id: p.id, text: p.text.slice(0, 24), likes: boardLikeCount(p) })) },
